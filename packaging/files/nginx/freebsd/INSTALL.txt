@@ -1,0 +1,21 @@
+image/next nginx module for FreeBSD (@ABI@), built for nginx @NGINX@ from the pkg repository.
+A dynamic module loads only into the exact nginx version it was built for: check `nginx -v` first.
+
+Install (as root, in the web server's jail):
+
+    install -m 0755 ngx_http_imagenext_module.so /usr/local/libexec/nginx/
+    install -d -m 0755 /usr/local/libexec/imagenext/nginx /var/db/imagenext
+    install -m 0755 imagenext-convert /usr/local/libexec/imagenext/nginx/
+
+Then add this line at the top of /usr/local/etc/nginx/nginx.conf (outside every block):
+
+    load_module /usr/local/libexec/nginx/ngx_http_imagenext_module.so;
+
+and an `imagenext { }` block to a server that has `root` (in the server, not only in `location /`), then
+`nginx -t && service nginx reload`. Manual: https://imagenext.net/en/nginx-module/get-started
+
+When pkg upgrades nginx to another version, nginx refuses the old module: download the archive built for the
+new version, or remove the load_module line and the imagenext blocks before upgrading.
+
+Uninstall: remove the imagenext blocks and the load_module line, reload nginx, then delete
+/usr/local/libexec/nginx/ngx_http_imagenext_module.so and /usr/local/libexec/imagenext/nginx/.

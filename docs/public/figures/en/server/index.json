@@ -1,0 +1,16 @@
+[
+  {
+    "scene": 1,
+    "sceneTitle": "Local mode",
+    "n": 1,
+    "label": "Local mode おわり",
+    "file": "1-01.png"
+  },
+  {
+    "scene": 2,
+    "sceneTitle": "Proxy mode",
+    "n": 1,
+    "label": "Proxy mode おわり",
+    "file": "2-01.png"
+  }
+]

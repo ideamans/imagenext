@@ -1,0 +1,30 @@
+id = "replace-same-time"
+title = "An original replaced with the same mtime: only records (size, inode) notice it"
+site = [{ path = "img/a.jpg", fixture = "photo.jpg" }]
+
+[[step]]
+settle = ["img/a.jpg"]
+
+[[step]]
+# web server workers open the records the converter created when they start (or a while later): restart
+restart = true
+
+[[step]]
+put = { path = "img/a.jpg", fixture = "photo2.jpg", mtime = "same" }
+
+[[step]]
+records_dependent = true
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { type = "original", vary = true, cache = "short" }
+[step.on.files-only]
+type = "webp"           # files only: the same time means the same original (documented)
+cache = "long"
+[step.on.rules]
+type = "webp"
+cache = "long"
+[step.on.php]
+type = "webp"           # PHP compares mtimes only (documented)
+cache = "long"
+[step.on.proxy]
+type = "original"       # proxy mode: the origin's ETag changes with the size, records or not
+cache = "short"

@@ -1,0 +1,203 @@
+{
+ "_": "概念 → Streamline Ultimate Color のアイコン名。アニメーションはこの概念名で参照する（<webRoot>/icons/streamline/<概念>.svg）。足すときは scripts/icons.mjs add",
+ "server": {
+  "streamline": "server-share",
+  "label": "サーバー・オリジン"
+ },
+ "browser": {
+  "streamline": "laptop",
+  "label": "ブラウザ・利用者の PC"
+ },
+ "cloud": {
+  "streamline": "cloud-data-transfer",
+  "label": "クラウド"
+ },
+ "cdn": {
+  "streamline": "network-browser",
+  "label": "CDN（CloudFront など）"
+ },
+ "engine": {
+  "streamline": "cog",
+  "label": "処理エンジン・変換"
+ },
+ "folder": {
+  "streamline": "folder-share",
+  "label": "フォルダ"
+ },
+ "image": {
+  "streamline": "picture-sun",
+  "label": "画像"
+ },
+ "zip": {
+  "streamline": "shipment-barcode",
+  "label": "ZIP"
+ },
+ "excel": {
+  "streamline": "office-file-xls",
+  "label": "Excel・表の明細"
+ },
+ "clock": {
+  "streamline": "time-clock-circle",
+  "label": "時計・定期実行"
+ },
+ "moon": {
+  "streamline": "night-moon-half-1",
+  "label": "夜"
+ },
+ "calendar": {
+  "streamline": "calendar-1",
+  "label": "カレンダー・期限"
+ },
+ "trash": {
+  "streamline": "garbage-bin",
+  "label": "削除"
+ },
+ "key": {
+  "streamline": "login-key",
+  "label": "認証情報"
+ },
+ "lock": {
+  "streamline": "lock-shield",
+  "label": "保護"
+ },
+ "user": {
+  "streamline": "single-neutral-circle",
+  "label": "人・運営者"
+ },
+ "email": {
+  "streamline": "send-email-envelope",
+  "label": "メール通知"
+ },
+ "bucket": {
+  "streamline": "database-2",
+  "label": "S3 バケット・ストレージ"
+ },
+ "lambda": {
+  "streamline": "computer-chip-flash",
+  "label": "Lambda（イベントで起動）"
+ },
+ "cache": {
+  "streamline": "database-1",
+  "label": "キャッシュ"
+ },
+ "backup": {
+  "streamline": "archive-locker",
+  "label": "控え（バックアップ）"
+ },
+ "check": {
+  "streamline": "check-badge",
+  "label": "完了・成功"
+ },
+ "error": {
+  "streamline": "delete-2",
+  "label": "失敗・障害"
+ },
+ "warning": {
+  "streamline": "monitor-warning",
+  "label": "警告"
+ },
+ "upload": {
+  "streamline": "upload-brackets",
+  "label": "アップロード"
+ },
+ "download": {
+  "streamline": "download-bottom",
+  "label": "ダウンロード"
+ },
+ "chart": {
+  "streamline": "analytics-bars-3d",
+  "label": "レポート・効果"
+ },
+ "routing": {
+  "streamline": "network",
+  "label": "振り分け"
+ },
+ "memo": {
+  "streamline": "checklist",
+  "label": "メモ・処理済みの記録"
+ },
+ "search": {
+  "streamline": "cog-search-1",
+  "label": "確認・検出"
+ },
+ "tag": {
+  "streamline": "tags-1",
+  "label": "サードパーティのタグ・計測タグ"
+ },
+ "cart": {
+  "streamline": "shopping-cart-full",
+  "label": "購入・カート"
+ },
+ "stopwatch": {
+  "streamline": "stopwatch",
+  "label": "読み込み時間・待ち"
+ },
+ "crowd": {
+  "streamline": "multiple-users-1",
+  "label": "訪問者（大勢）"
+ },
+ "userq": {
+  "streamline": "user-question",
+  "label": "迷う人・離脱しそうな人"
+ },
+ "trophy": {
+  "streamline": "award-trophy-1",
+  "label": "成果・目的の達成"
+ },
+ "movie": {
+  "streamline": "movies-reel",
+  "label": "物語・映画の構成"
+ },
+ "speed": {
+  "streamline": "car-dashboard-speed",
+  "label": "速さ"
+ },
+ "bicycle": {
+  "streamline": "bicycle",
+  "label": "地味な改善（自転車の手入れ）"
+ },
+ "book": {
+  "streamline": "book-open-bookmark",
+  "label": "ソースを読む"
+ },
+ "skull": {
+  "streamline": "skull",
+  "label": "敵（遅さ）"
+ },
+ "money": {
+  "streamline": "money-bag-dollar",
+  "label": "売り上げ"
+ },
+ "patent": {
+  "streamline": "certified-diploma",
+  "label": "特許"
+ },
+ "smartphone": {
+  "streamline": "phone-action-home",
+  "label": "スマホ（CPU の処理）"
+ },
+ "network": {
+  "streamline": "network-signal",
+  "label": "ネットワーク（転送量）"
+ },
+ "ai": {
+  "streamline": "design-tool-magic-wand",
+  "label": "AI エージェント"
+ },
+ "cli": {
+  "streamline": "app-window-code",
+  "label": "コマンドライン（CLI）"
+ },
+ "plugin": {
+  "streamline": "module-puzzle",
+  "label": "プラグイン・拡張"
+ },
+ "shield": {
+  "streamline": "shield-check-1",
+  "label": "安全弁・保護"
+ },
+ "log": {
+  "streamline": "archive-books",
+  "label": "記録・監査ログ"
+ }
+}

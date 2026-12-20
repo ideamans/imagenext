@@ -1,0 +1,28 @@
+id = "unsupported-corrupt-huge"
+title = "Corrupt input and images over max_pixels: a mark, the original, never retried"
+site = [
+  { path = "img/bad.jpg", fixture = "corrupt.jpg" },
+  { path = "img/huge.png", fixture = "huge.png" },
+]
+
+[[step]]
+request = { file = "img/bad.jpg", accept = "chrome" }
+expect = { type = "original", vary = true, cache = "short" }
+
+[[step]]
+settle = ["img/bad.jpg", "img/huge.png"]
+
+[[step]]
+files = { present = ["cache:img/bad.jpg.webp.none", "cache:img/huge.png.webp.none"], absent = ["cache:img/bad.jpg.webp", "cache:img/huge.png.webp"] }
+
+[[step]]
+request = { file = "img/bad.jpg", accept = "chrome" }
+expect = { type = "original", vary = false, cache = "long" }
+
+[[step]]
+request = { file = "img/huge.png", accept = "chrome" }
+expect = { type = "original", vary = false, cache = "long" }
+
+[[step]]
+# a mark is current: nothing is converted again
+refused = { paths = ["img/bad.jpg", "img/huge.png"] }

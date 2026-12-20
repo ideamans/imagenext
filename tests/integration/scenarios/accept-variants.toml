@@ -1,0 +1,45 @@
+id = "accept-variants"
+title = "Accept: Chrome, Safari, Firefox, old browsers, q=0 and no Accept under policy smallest"
+# smallest keeps the WebP, and the AVIF only where it is smaller (it is, for this photo).
+settings = { policy = "smallest" }
+site = [{ path = "img/a.jpg", fixture = "photo.jpg" }]
+
+[[step]]
+settle = ["img/a.jpg"]
+
+[[step]]
+files = { present = ["cache:img/a.jpg.webp", "cache:img/a.jpg.avif"] }
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { type = "avif", vary = true, cache = "long" }
+
+[[step]]
+request = { file = "img/a.jpg", accept = "safari" }
+expect = { type = "avif", vary = true, cache = "long" }
+
+[[step]]
+request = { file = "img/a.jpg", accept = "firefox" }
+expect = { type = "avif", vary = true, cache = "long" }
+
+[[step]]
+request = { file = "img/a.jpg", accept = "webp-only" }
+expect = { type = "webp", vary = true, cache = "long" }
+
+[[step]]
+request = { file = "img/a.jpg", accept = "old" }
+expect = { type = "original", vary = true, cache = "long" }
+
+[[step]]
+# image/avif;q=0 refuses AVIF: WebP
+request = { file = "img/a.jpg", accept = "avif-q0" }
+expect = { type = "webp", vary = true, cache = "long" }
+
+[[step]]
+# image/webp;q=0 refuses WebP, and */* does not count
+request = { file = "img/a.jpg", accept = "webp-q0" }
+expect = { type = "original", vary = true, cache = "long" }
+
+[[step]]
+request = { file = "img/a.jpg", accept = "none" }
+expect = { type = "original", vary = true, cache = "long" }

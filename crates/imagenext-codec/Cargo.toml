@@ -1,0 +1,25 @@
+[package]
+name = "imagenext-codec"
+version = "1.0.0"
+description = "WebP and AVIF encoding for image/next: memory-safe decoders, cwebp/avifenc-equivalent settings"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+links = "imagenext_codec"
+build = "build.rs"
+exclude = ["deps/*/tests", "deps/*/testdata", "deps/aom/test", "deps/aom/examples"]
+
+[dependencies]
+gif = "0.14.2"
+moxcms = "0.9"
+png = "0.18.1"
+zune-jpeg = "0.5.15"
+
+[build-dependencies]
+cc = "1"
+cmake = "0.1"
+
+[dev-dependencies]
+jpeg-encoder = "0.7.1"
+ssimulacra2 = "0.5.1"

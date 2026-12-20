@@ -1,0 +1,44 @@
+id = "settings-change"
+title = "Changing the conversion settings rebuilds the cache: no old variant is served for long"
+settings = { policy = "webp" }
+site = [
+  { path = "img/a.jpg", fixture = "photo.jpg" },
+  { path = "img/b.png", fixture = "photo.png" },
+]
+
+[[step]]
+settle = ["img/a.jpg", "img/b.png"]
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { type = "webp", vary = true, cache = "long" }
+
+[[step]]
+# modules and the server: a reload / restart; PHP: config.php uploaded again; batch: reset, run, rules again
+configure = { policy = "avif" }
+
+[[step]]
+# the old WebP is not what policy avif serves to Chrome: not a long-cached WebP
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { type = "original", vary = true, cache = "short" }
+[step.on.watch]
+skip = true
+
+[[step]]
+settle = ["img/a.jpg", "img/b.png"]
+
+[[step]]
+# the forms read <state_dir>/settings at most once a second
+eventually = 5
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { type = "avif", vary = true, cache = "long" }
+[step.on.iis-hitcache]
+skip = true   # IIS with its default serverRuntime: new variants wait for a pause in requests (guide/serve-iis)
+
+[[step]]
+eventually = 5   # each web server worker process reads settings on its own, at most once a second
+request = { file = "img/b.png", accept = "webp-only" }
+expect = { type = "original", vary = true, cache = "long" }
+
+[[step]]
+files = { absent = ["cache:img/a.jpg.webp", "cache:img/b.png.webp"] }

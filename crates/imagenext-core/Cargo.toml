@@ -1,0 +1,27 @@
+[package]
+name = "imagenext-core"
+version = "1.0.0"
+description = "image/next core: configuration, cache layout, fingerprints, metadata store, Accept negotiation and the serve decision"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+globset = "0.4.22"
+heed = "0.22"
+percent-encoding = "2.3.2"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["preserve_order"] }
+sha1 = "0.11.0"
+toml = "1.2.3"
+
+[target."cfg(unix)".dependencies]
+libc = "0.2.191"
+
+[target."cfg(windows)".dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Storage_FileSystem", "Win32_Foundation", "Win32_System_Threading"] }
+
+[dev-dependencies]
+proptest = "1"
+tempfile = "3.27.0"

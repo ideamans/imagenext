@@ -1,0 +1,38 @@
+{
+  "webRoot": "docs/public",
+  "narrationDir": "narration",
+  "videoDir": "dist-video",
+  "cacheDir": "work/video",
+  "organization": "image/next",
+  "organizationUrl": "https://imagenext.net/",
+  "groups": {
+    "ja": {
+      "name": "image/next",
+      "summary": "どの Web サーバーでも WebP と AVIF を配信する",
+      "link": "https://imagenext.net/"
+    },
+    "en": {
+      "name": "image/next",
+      "summary": "Serve WebP and AVIF from any web server",
+      "link": "https://imagenext.net/"
+    }
+  },
+  "tts": {
+    "model": "gemini-3.8-flash-tts",
+    "checkModel": "gemini-3.8-flash",
+    "voice": "Charon"
+  },
+  "youtube": {
+    "manifest": "narration/youtube.json",
+    "privacy": "unlisted",
+    "category": "28",
+    "language": "ja",
+    "tags": [],
+    "footer": "",
+    "utm": null,
+    "hold": [
+      "ja",
+      "en"
+    ]
+  }
+}

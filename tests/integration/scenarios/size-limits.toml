@@ -1,0 +1,30 @@
+id = "size-limits"
+title = "min_size / max_size: originals outside them are not converted (a .none mark); the original, without Vary"
+# photo2.jpg is 23,992 bytes (at or below min_size 24KB), photo.jpg 28,296 bytes (above max_size 27KB)
+settings = { min_size = "24KB", max_size = "27KB" }
+site = [{ path = "img/small.jpg", fixture = "photo2.jpg" }, { path = "img/large.jpg", fixture = "photo.jpg" }]
+# proxy mode stores no copy above max_size: the origin's answer passes through (crates/imagenext-server/tests/edges.rs)
+skip = { proxy = "originals above max_size pass through from the origin (server unit tests)" }
+
+[[step]]
+request = { file = "img/small.jpg", accept = "chrome" }
+expect = { type = "original", vary = true, cache = "short" }
+
+[[step]]
+request = { file = "img/large.jpg", accept = "chrome" }
+expect = { type = "original", vary = true, cache = "short" }
+
+[[step]]
+settle = ["img/small.jpg", "img/large.jpg"]
+
+[[step]]
+files = { present = ["cache:img/small.jpg.webp.none", "cache:img/large.jpg.webp.none"], absent = ["cache:img/small.jpg.webp", "cache:img/large.jpg.webp"] }
+
+[[step]]
+# nothing to send but the original: no Vary, long cache
+request = { file = "img/small.jpg", accept = "chrome" }
+expect = { type = "original", vary = false, cache = "long" }
+
+[[step]]
+request = { file = "img/large.jpg", accept = "chrome" }
+expect = { type = "original", vary = false, cache = "long" }

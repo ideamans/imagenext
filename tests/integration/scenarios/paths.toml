@@ -1,0 +1,43 @@
+id = "path-names"
+title = "Names with spaces, Unicode, an upper-case extension, + and parentheses"
+site = [
+  { path = "img/with space.jpg", fixture = "photo.jpg" },
+  { path = "img/日本語の写真.jpg", fixture = "photo.jpg" },
+  { path = "img/UPPER.JPG", fixture = "photo.jpg" },
+  { path = "img/a+b (1).png", fixture = "photo.png" },
+  { path = "img/deep/er/still/c.jpeg", fixture = "photo2.jpg" },
+]
+
+[[step]]
+request = { file = "img/with space.jpg", accept = "chrome" }
+expect = { type = "original", vary = true, cache = "short" }
+
+[[step]]
+settle = ["img/with space.jpg", "img/日本語の写真.jpg", "img/UPPER.JPG", "img/a+b (1).png", "img/deep/er/still/c.jpeg"]
+
+[[step]]
+request = { file = "img/with space.jpg", accept = "chrome" }
+expect = { type = "webp", vary = true, cache = "long" }
+
+[[step]]
+request = { file = "img/日本語の写真.jpg", accept = "chrome" }
+expect = { type = "webp", vary = true, cache = "long" }
+
+[[step]]
+request = { file = "img/UPPER.JPG", accept = "chrome" }
+expect = { type = "webp", vary = true, cache = "long" }
+
+[[step]]
+request = { file = "img/a+b (1).png", accept = "chrome" }
+expect = { type = "webp", vary = true, cache = "long" }
+[step.on.iis]
+skip = true   # IIS request filtering refuses "+" in a path by default (allowDoubleEscaping, 404.11), originals too
+
+[[step]]
+request = { file = "img/deep/er/still/c.jpeg", accept = "chrome" }
+expect = { type = "webp", vary = true, cache = "long" }
+
+[[step]]
+# an encoded letter is the same name
+request = { path = "/img/%55PPER.JPG", accept = "chrome" }
+expect = { type = "webp", vary = true }

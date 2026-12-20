@@ -1,0 +1,18 @@
+id = "lock-takeover"
+title = "worker.lock left by a process killed with SIGKILL is taken over (lock.stale), conversions go on"
+only = ["rules"]
+site = [{ path = "img/a.jpg", fixture = "photo.jpg" }]
+
+[[step]]
+# batch: an imagenext-watch on the site takes worker.lock and is killed; watch: the watcher itself is killed
+kill_holder = true
+
+[[step]]
+settle = ["img/a.jpg"]
+
+[[step]]
+wait_log = "lock.stale"
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { type = "webp", vary = true }

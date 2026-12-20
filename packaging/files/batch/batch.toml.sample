@@ -1,0 +1,19 @@
+# imagenext-batch: /usr/local/etc/imagenext/batch.toml (or --config <path>, or --root <dir> without a file).
+# Run it as the web server's user: su -m www -c imagenext-batch run
+# All keys: https://imagenext.net/en/reference/configuration
+
+# Document root holding the originals.
+root = "/usr/local/www/apache24/data"
+
+# cache_dir = "/usr/local/www/apache24/data/imagenext"                # default: <root>/imagenext (your web server serves it)
+# state_dir = "/var/db/imagenext/usr-local-www-apache24-data/state"  # default; shared with imagenext-watch
+
+policy = "webp"            # webp | avif | smallest (after changing: imagenext-batch reset, then run)
+
+# exclude = ["private/**"] # globs relative to root that are never converted
+# jobs = 1                 # images converted in parallel; keep 1 on a small server
+# min_free = "1GB"         # stop converting below this free space
+
+# [log]
+# level = "info"           # error | warn | info | debug
+# file = ""                # empty: stderr

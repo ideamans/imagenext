@@ -1,0 +1,25 @@
+id = "proxy-origin"
+title = "Proxy mode: queries are part of the identity, origin refusals pass through and remove the copy"
+only = ["proxy"]
+site = [{ path = "img/a.jpg", fixture = "photo.jpg" }]
+
+[[step]]
+request = { path = "/img/a.jpg?w=300", accept = "chrome" }
+expect = { type = "original", vary = true, cache = "short" }
+
+[[step]]
+settle = ["img/a.jpg"]
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { type = "webp", vary = true, cache = "long" }
+
+[[step]]
+delete = "img/a.jpg"
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { status = 404 }
+
+[[step]]
+files = { absent = ["copies:img/a.jpg", "cache:img/a.jpg.webp"] }

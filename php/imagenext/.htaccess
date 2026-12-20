@@ -1,0 +1,25 @@
+# image/next for PHP (imagenext-php). Do not edit; it is replaced on updates.
+# Only two kinds of request reach this folder:
+#   - imagenext.php (the request path, ?setup and ?status)
+#   - .webp / .avif files under cache/, through the internal rewrite of the site's .htaccess block
+#     (REDIRECT_STATUS is empty for a URL a client sent, so /imagenext/cache/... fetched directly gets 404).
+# config.php, bin/, .state/ (records, effective.toml, the log) and everything else are denied.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^imagenext\.php$ - [L]
+  RewriteCond %{ENV:REDIRECT_STATUS} !^$
+  RewriteRule ^cache/.+\.(?:webp|avif)$ - [L]
+  RewriteRule ^ - [R=404,L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+  # Without mod_rewrite nothing here may be served (this needs AllowOverride AuthConfig; a 500 is safe too).
+  Require all denied
+</IfModule>
+# PHP-FPM and other FastCGI setups: Apache 2.4.59 and later drop the Content-Length a FastCGI script sends (the
+# response goes out chunked) unless ap_trust_cgilike_cl is set. imagenext.php sends the exact length of every
+# image, full or range, so it is trusted for imagenext.php only. Needs mod_env; without it responses stay chunked.
+<IfModule mod_env.c>
+  <Files "imagenext.php">
+    SetEnv ap_trust_cgilike_cl 1
+  </Files>
+</IfModule>

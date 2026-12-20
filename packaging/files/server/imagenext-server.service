@@ -1,0 +1,35 @@
+# Installed by the imagenext-server package.
+# The service runs as the web server's user; to change it: systemctl edit imagenext-server
+# ([Service] User=… Group=…). `prepare` runs as root first (the "+") and hands the site's
+# directory under /var/lib/imagenext to that user.
+[Unit]
+Description=image/next server (WebP/AVIF behind the web server)
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+ExecStartPre=+/usr/bin/imagenext-server prepare --config /etc/imagenext/server.toml
+ExecStart=/usr/bin/imagenext-server --config /etc/imagenext/server.toml
+Restart=on-failure
+RestartSec=2s
+# For listen = "unix:/run/imagenext/imagenext.sock" (0660, owned by User and Group).
+RuntimeDirectory=imagenext
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+# Hardening: the program reads the site and writes only cache_dir, the state directory and its log.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictRealtime=true
+LockPersonality=true
+SystemCallArchitectures=native
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+.libs/
+*.la
+*.lo
+*.slo
+*.o
+mod_imagenext.so
+inx_config.h
+tests/test_ffi
+tests/test_spawn

@@ -1,0 +1,53 @@
+# imagenext-batch: /etc/imagenext/batch.toml (FreeBSD /usr/local/etc/imagenext, Windows %ProgramData%\imagenext).
+# Read from --config, IMAGENEXT_CONFIG or that path; or run without a file: imagenext-batch run --root <dir>.
+# Relative paths are resolved against this file's directory. Unknown keys are errors.
+# Manual: reference/configuration (docs/en/reference/configuration.md).
+
+# Document root holding the originals (required).
+root = "/var/www/html"
+
+# Variants and marks, served by your web server (default: <root>/imagenext).
+# cache_dir = "/var/www/html/imagenext"
+# Settings, records, locks: never served (default: /var/lib/imagenext/<site>/state, shared with imagenext-watch;
+# a user who cannot create it gets ~/.local/state/imagenext/<site>/state).
+# state_dir = "/var/lib/imagenext/var-www-html/state"
+
+# Conversion (changing these requires `imagenext-batch reset`)
+policy = "webp"            # webp | avif | smallest
+min_saving = 0.05          # adopt a variant only if at least 5 % smaller
+extensions = ["jpg", "jpeg", "png", "gif"]
+exclude = []               # globs relative to root, e.g. ["private/**"]
+icc = "keep"               # keep | convert-to-srgb
+# max_pixels = 50000000
+# max_frames = 10000
+# min_size = "5KB"     # originals this size or smaller are served as they are
+# max_size = "10MB"    # larger originals are served as they are
+# compare_inode = false
+
+# records = "auto"         # auto | off
+# records_map_size_mb = 1024
+# records_max_readers = 1022
+
+jobs = 1                   # images converted in parallel
+min_free = "1GB"           # stop converting below this free space ("0" disables)
+
+# Only when another user than the web server's converts:
+# group = "www-data"
+# file_mode = "0640"
+# dir_mode = "0750"
+
+[webp]
+quality = 80
+lossless_png = false
+
+[avif]
+preset = "balanced"        # balanced | compact | fast
+quality = 60
+threads = 0                # per image; 0 = preset default
+
+[log]
+level = "info"             # error | warn | info | debug
+format = "text"            # text | json
+file = ""                  # empty: stderr
+max_size_mb = 10
+keep = 5

@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/imagenext-codec",
+    "crates/imagenext-core",
+    "crates/imagenext-worker",
+    "crates/imagenext-cli",
+    "crates/imagenext-batch",
+    "crates/imagenext-watch",
+    "crates/imagenext-server",
+    "crates/imagenext-convert",
+    "crates/imagenext-ffi",
+]
+exclude = ["modules/nginx"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/imagenext/imagenext"
+rust-version = "1.89"

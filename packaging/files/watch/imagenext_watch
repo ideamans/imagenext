@@ -1,0 +1,55 @@
+#!/bin/sh
+#
+# imagenext_watch: image/next, convert images as they change (installed by the imagenext-watch package).
+#
+# PROVIDE: imagenext_watch
+# REQUIRE: LOGIN FILESYSTEMS
+# KEYWORD: shutdown
+#
+# imagenext_watch_enable (bool):  Set to "YES" to enable. Default: "NO".
+# imagenext_watch_config (path):  Default: /usr/local/etc/imagenext/watch.toml
+# imagenext_watch_user (user):    Default: www (the web server's user).
+# imagenext_watch_flags (str):    Extra options. Default: empty.
+
+. /etc/rc.subr
+
+name="imagenext_watch"
+rcvar="imagenext_watch_enable"
+
+load_rc_config $name
+
+: ${imagenext_watch_enable:="NO"}
+: ${imagenext_watch_config:="/usr/local/etc/imagenext/watch.toml"}
+: ${imagenext_watch_user:="www"}
+: ${imagenext_watch_flags:=""}
+: ${imagenext_watch_logfile:="/var/log/imagenext-watch.log"}
+
+# daemon(8) runs as root and starts the program as ${_run_as} (-u): the pid file stays root's, so the
+# web server's user cannot redirect the signals of `service stop` or newsyslog. rc.subr would run daemon
+# itself as ${name}_user (su -m), so that variable is moved aside.
+_run_as=${imagenext_watch_user}
+unset imagenext_watch_user
+
+# Not ${name}_program: rc.subr takes that variable as the command to run, instead of daemon(8).
+# daemon -f: detach from the terminal or ssh session that ran `service … start` (the log still gets -o).
+program="/usr/local/bin/imagenext-watch"
+pidfile="/var/run/${name}.pid"
+procname="/usr/sbin/daemon"
+command="/usr/sbin/daemon"
+command_args="-f -r -u ${_run_as} -R 5 -P ${pidfile} -H -o ${imagenext_watch_logfile} ${program} --config ${imagenext_watch_config} ${imagenext_watch_flags}"
+start_precmd="${name}_prestart"
+
+imagenext_watch_prestart()
+{
+	if [ ! -f "${imagenext_watch_config}" ]; then
+		err 1 "${imagenext_watch_config} is missing: copy ${imagenext_watch_config}.sample and edit it"
+	fi
+	# The program runs as ${_run_as} and reopens the log for newsyslog (-H): the log is theirs. The site's
+	# directory under /var/db/imagenext is prepared as root.
+	if [ ! -e "${imagenext_watch_logfile}" ]; then
+		install -m 0640 -o "${_run_as}" /dev/null "${imagenext_watch_logfile}"
+	fi
+	${program} prepare --config "${imagenext_watch_config}" --user "${_run_as}" --quiet
+}
+
+run_rc_command "$1"

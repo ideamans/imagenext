@@ -1,0 +1,43 @@
+id = "range-304-head"
+title = "Range, If-None-Match, If-Modified-Since and HEAD on variants and originals"
+site = [{ path = "img/a.jpg", fixture = "photo.jpg" }]
+
+[[step]]
+settle = ["img/a.jpg"]
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome", save = { etag = "etag", last-modified = "lm" } }
+expect = { type = "webp", vary = true }
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome", headers = { Range = "bytes=0-99" } }
+expect = { status = 206, type = "webp", headers = { content-range = 'bytes 0-99/\d+', content-length = "100" } }
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome", headers = { If-None-Match = "$etag" } }
+expect = { status = 304, vary = true }
+[step.on.iis]
+skip = true   # gen iis drops ETag on images (IIS builds it from the time only)
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome", headers = { If-Modified-Since = "$lm" } }
+expect = { status = 304 }
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome", method = "HEAD" }
+expect = { status = 200, type = "webp", body_len = 0, vary = true }
+
+[[step]]
+# the original's validator is not the variant's
+request = { file = "img/a.jpg", accept = "old", headers = { If-None-Match = "$etag" } }
+expect = { status = 200, type = "original" }
+[step.on.iis]
+skip = true   # gen iis drops ETag on images (IIS builds it from the time only); If-None-Match is ignored there
+
+[[step]]
+request = { file = "img/a.jpg", accept = "old", headers = { Range = "bytes=10-19" } }
+expect = { status = 206, type = "original", headers = { content-length = "10" } }
+
+[[step]]
+request = { file = "img/a.jpg", accept = "old", method = "HEAD" }
+expect = { status = 200, type = "original", body_len = 0 }

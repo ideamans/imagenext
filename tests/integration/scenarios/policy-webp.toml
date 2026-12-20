@@ -1,0 +1,18 @@
+id = "policy-webp"
+title = "Policy webp: WebP for clients that accept it, never AVIF"
+settings = { policy = "webp" }
+site = [{ path = "img/a.jpg", fixture = "photo.jpg" }]
+
+[[step]]
+settle = ["img/a.jpg"]
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { type = "webp", vary = true, cache = "long" }
+
+[[step]]
+request = { file = "img/a.jpg", accept = "image/avif,*/*" }
+expect = { type = "original", vary = true, cache = "long" }
+
+[[step]]
+files = { absent = ["cache:img/a.jpg.avif", "cache:img/a.jpg.avif.none"] }

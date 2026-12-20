@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja" data-work="batch">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>バッチ処理の構成</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/flat.css">
+<style>.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>バッチ処理の構成</h1><span>image/next の導入形態</span></header>
+  <div class="stage">
+  <svg id="stage" class="stage-svg" viewBox="0 0 1600 900" role="img" aria-label="バッチ処理の構成">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#9aa3b5"/>
+      </marker>
+    </defs>
+    <g id="layers"></g>
+    <g id="msg" class="fade">
+      <rect id="msgBg" x="0" y="776" width="10" height="74" rx="37" fill="#1f2633"/>
+      <text id="msgText" x="800" y="825" text-anchor="middle" font-size="32" font-weight="700" fill="#fff"></text>
+    </g>
+    <g transform="translate(36,26)">
+      <rect id="badgeBg" width="170" height="64" rx="32" fill="#3e63dd"/>
+      <text id="badgeText" x="85" y="43" text-anchor="middle" font-size="30" font-weight="900" fill="#fff"></text>
+    </g>
+  </svg>
+  </div>
+  <div id="player"></div>
+</div>
+<script src="../shared/icons.js"></script>
+<script src="../shared/player.js"></script>
+<script src="../src/common.js"></script>
+<script src="../src/map.js"></script>
+</body>
+</html>

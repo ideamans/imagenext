@@ -1,0 +1,33 @@
+# ngx_imagenext: the image/next nginx module (ngx-rust, linking imagenext-core).
+#
+# Not a member of the repository's workspace: it needs a configured nginx source tree
+# (NGINX_SOURCE_DIR / NGINX_BUILD_DIR, set by nginx's own build through `config`).
+# Build it with ./build.sh (inside a container of the target distribution).
+[package]
+name = "ngx_imagenext"
+version = "1.0.0"
+description = "image/next nginx module: serves WebP / AVIF variants and starts the bundled converter after the response"
+edition = "2021"
+license = "MIT"
+publish = false
+rust-version = "1.89"
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+path = "src/lib.rs"
+
+[dependencies]
+imagenext-core = { path = "../../crates/imagenext-core" }
+ngx = { version = "=0.5.1", default-features = false, features = ["std"] }
+nginx-sys = { version = "0.5.0", default-features = false }
+libc = "0.2"
+
+[features]
+default = []
+
+[profile.release]
+panic = "abort"
+lto = "thin"
+
+
+[workspace]

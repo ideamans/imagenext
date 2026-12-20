@@ -1,0 +1,10 @@
+# image/next: WebP / AVIF for every image Apache serves (ap24-mod_imagenext).
+# Copied to 280_mod_imagenext.conf on install. It does nothing until a virtual host
+# says `ImageNext On`; variants and state go to /var/db/imagenext/<site>/.
+LoadModule imagenext_module libexec/apache24/mod_imagenext.so
+
+<IfModule imagenext_module>
+    # The decision of each image request, for the access log:
+    #     CustomLog /var/log/httpd-access.log imagenext
+    LogFormat "%h %l %u %t \"%r\" %>s %b \"%{Referer}i\" \"%{User-Agent}i\" imagenext=%{IMAGENEXT}e" imagenext
+</IfModule>

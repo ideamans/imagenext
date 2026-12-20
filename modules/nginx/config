@@ -1,0 +1,38 @@
+# nginx addon configuration (./configure --add-dynamic-module=<this directory>).
+# The module is written in Rust with ngx-rust; auto/rust (from ngx-rust, Apache-2.0)
+# makes nginx's Makefile run cargo and link the static library into the .so.
+# Always an optimized Rust build (auto/rust picks the debug profile for --with-debug,
+# which Debian and Ubuntu use).
+ngx_cargo_profile=ngx-release
+. $ngx_addon_dir/auto/rust
+
+# LMDB (the records) is shared with the bundled converter, a static musl program: on Linux both must
+# use System V semaphores, whose layout the kernel owns (glibc's and musl's process-shared mutexes
+# differ: MDB_VERSION_MISMATCH). Same as the workspace's .cargo/config.toml; [env] is the last table
+# of the cargo configuration auto/rust just wrote.
+if [ "$NGX_SYSTEM" = Linux ]; then
+    for t in x86_64_unknown_linux_gnu aarch64_unknown_linux_gnu x86_64_unknown_linux_musl aarch64_unknown_linux_musl; do
+        printf 'CFLAGS_%s = "-DMDB_USE_SYSV_SEM"\n' "$t" >> "$ngx_cargo_config"
+    done
+fi
+
+ngx_addon_name=ngx_http_imagenext_module
+
+if [ $HTTP = YES ]; then
+    ngx_module_type=HTTP
+    # ngx_http_imagenext_root_module only reads the servers' roots before ngx_http_core_module
+    # merges them (it must come before it in the module list; the main module comes last).
+    ngx_module_name="ngx_http_imagenext_module ngx_http_imagenext_root_module"
+    ngx_module_incs=
+    ngx_module_deps=
+    ngx_module_libs="-lm"
+    # The request's bit fields are set and read in C (src/bits.c: bindgen's layout of them is wrong on nginx >= 1.29).
+    ngx_module_srcs="$ngx_addon_dir/src/bits.c"
+    ngx_module_order="ngx_http_imagenext_root_module ngx_http_core_module ngx_http_imagenext_module"
+
+    ngx_rust_target_type=LIB
+    ngx_rust_target_name=ngx_imagenext
+    ngx_rust_target_features=
+
+    ngx_rust_module
+fi

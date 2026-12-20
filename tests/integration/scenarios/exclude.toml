@@ -1,0 +1,21 @@
+id = "exclude"
+title = "exclude: excluded images are served as they are, never converted"
+settings = { exclude = ["img/raw/**"] }
+site = [
+  { path = "img/a.jpg", fixture = "photo.jpg" },
+  { path = "img/raw/b.jpg", fixture = "photo2.jpg" },
+]
+
+[[step]]
+request = { file = "img/raw/b.jpg", accept = "chrome" }
+expect = { type = "original", vary = false, cache = "none" }
+
+[[step]]
+settle = ["img/a.jpg"]
+
+[[step]]
+request = { file = "img/raw/b.jpg", accept = "chrome" }
+expect = { type = "original", vary = false, cache = "none" }
+
+[[step]]
+files = { absent = ["cache:img/raw/b.jpg.webp", "cache:img/raw/b.jpg.webp.none"] }

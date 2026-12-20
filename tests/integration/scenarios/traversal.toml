@@ -1,0 +1,40 @@
+id = "path-traversal"
+title = "Traversal attempts never reach a file outside the root, and nothing is written outside the cache"
+site = [
+  { path = "img/a.jpg", fixture = "photo.jpg" },
+  { path = "secret.jpg", fixture = "photo2.jpg", outside = true },
+]
+
+[[step]]
+request = { path = "/../outside/secret.jpg" }
+expect = { status_in = [400, 403, 404], not_body = "site:outside/secret.jpg" }
+
+[[step]]
+request = { path = "/img/..%2f..%2foutside%2fsecret.jpg" }
+expect = { status_in = [400, 403, 404], not_body = "site:outside/secret.jpg" }
+
+[[step]]
+request = { path = "/%2e%2e/outside/secret.jpg" }
+expect = { status_in = [400, 403, 404], not_body = "site:outside/secret.jpg" }
+
+[[step]]
+request = { path = "/img/%2e%2e%2f%2e%2e%2foutside%2fsecret.jpg" }
+expect = { status_in = [400, 403, 404], not_body = "site:outside/secret.jpg" }
+
+[[step]]
+request = { path = "/img/..%5c..%5coutside%5csecret.jpg" }
+expect = { status_in = [400, 403, 404], not_body = "site:outside/secret.jpg" }
+
+[[step]]
+request = { path = "/img/a.jpg%00.png" }
+expect = { status_in = [400, 403, 404] }
+
+[[step]]
+request = { path = "/img/a.jpg/../../../outside/secret.jpg" }
+expect = { status_in = [400, 403, 404], not_body = "site:outside/secret.jpg" }
+
+[[step]]
+settle = ["img/a.jpg"]
+
+[[step]]
+files = { absent = ["site:outside/secret.jpg.webp", "site:imagenext", "site:secret.jpg.webp"] }

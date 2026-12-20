@@ -1,0 +1,19 @@
+id = "policy-smallest-png"
+title = "Policy smallest: both formats made; WebP always kept; first request converts both"
+settings = { policy = "smallest" }
+site = [{ path = "img/b.png", fixture = "photo.png" }]
+
+[[step]]
+request = { file = "img/b.png", accept = "chrome" }
+expect = { type = "original", vary = true, cache = "short" }
+
+[[step]]
+settle = ["img/b.png"]
+
+[[step]]
+# WebP is kept; the AVIF is kept only if smaller than the WebP, otherwise a mark
+files = { present = ["cache:img/b.png.webp"] }
+
+[[step]]
+request = { file = "img/b.png", accept = "webp-only" }
+expect = { type = "webp", vary = true, cache = "long" }

@@ -1,0 +1,12 @@
+# imagenext-batch: %ProgramData%\imagenext\batch.toml
+# Task Scheduler: imagenext-batch.exe run --quiet --config C:\ProgramData\imagenext\batch.toml
+# All keys: https://imagenext.net/en/reference/configuration
+
+root = 'C:\inetpub\wwwroot'
+# cache_dir = 'C:\inetpub\wwwroot\imagenext'     # default: <root>\imagenext (IIS serves it)
+
+policy = "webp"            # webp | avif | smallest
+
+# Task Scheduler keeps no stderr: keep a log file.
+[log]
+file = 'C:\ProgramData\imagenext\logs\imagenext-batch.log'

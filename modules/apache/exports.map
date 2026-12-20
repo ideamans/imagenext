@@ -1,0 +1,6 @@
+/* Only the module structure leaves mod_imagenext.so: the Rust code inside
+ * (imagenext-ffi, std) stays private, so another module linking Rust cannot clash. */
+{
+  global: imagenext_module;
+  local: *;
+};

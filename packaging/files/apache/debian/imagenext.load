@@ -1,0 +1,3 @@
+# image/next: WebP / AVIF for every image Apache serves (libapache2-mod-imagenext).
+# Enabled by the package (a2enmod imagenext). It does nothing until a virtual host says `ImageNext On`.
+LoadModule imagenext_module /usr/lib/apache2/modules/mod_imagenext.so

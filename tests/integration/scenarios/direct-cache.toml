@@ -1,0 +1,30 @@
+id = "direct-cache-access"
+title = "Variants are not reachable by their own URL (/imagenext/...)"
+site = [{ path = "img/a.jpg", fixture = "photo.jpg" }]
+
+[[step]]
+settle = ["img/a.jpg"]
+
+[[step]]
+request = { path = "/imagenext/img/a.jpg.webp" }
+expect = { status_in = [403, 404] }
+
+[[step]]
+request = { path = "/imagenext/cache/img/a.jpg.webp" }
+expect = { status_in = [403, 404] }
+
+[[step]]
+request = { path = "/%69magenext/img/a.jpg.webp" }
+expect = { status_in = [403, 404] }
+
+[[step]]
+request = { path = "/IMAGENEXT/img/a.jpg.webp" }
+expect = { status_in = [403, 404] }
+
+[[step]]
+request = { path = "/imagenext/" }
+expect = { status_in = [403, 404] }
+
+[[step]]
+request = { path = "/imagenext/.state/settings" }
+expect = { status_in = [403, 404] }

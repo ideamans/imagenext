@@ -1,0 +1,26 @@
+id = "state-mismatch"
+title = "A state directory that belongs to another cache_dir is refused (state.mismatch): originals, no conversion"
+site = [
+  { path = "img/a.jpg", fixture = "photo.jpg" },
+  { path = "img/b.jpg", fixture = "photo2.jpg" },
+]
+skip = { rules = "batch and watch keep cache_dir inside the root (the rules' contract); covered by the dynamic forms and the unit tests", php = "PHP's cache_dir and state_dir are fixed below imagenext/" }
+
+[[step]]
+settle = ["img/a.jpg"]
+
+[[step]]
+configure = { cache_dir = "{site}/cache2" }
+[step.on.server]
+start = "fails"
+
+[[step]]
+refused = { paths = ["img/b.jpg"], log = "state.mismatch" }
+[step.on.server]
+exit = 2
+
+[[step]]
+request = { file = "img/b.jpg", accept = "chrome" }
+expect = { type = "original" }
+[step.on.server]
+skip = true   # it refused to start

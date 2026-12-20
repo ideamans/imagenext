@@ -1,0 +1,27 @@
+id = "delete-original"
+title = "A deleted original: 404, never its variant"
+site = [{ path = "img/a.jpg", fixture = "photo.jpg" }]
+
+[[step]]
+settle = ["img/a.jpg"]
+
+[[step]]
+delete = "img/a.jpg"
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { status = 404 }
+[step.on.watch]
+skip = true
+
+[[step]]
+request = { file = "img/a.jpg", accept = "old" }
+expect = { status = 404 }
+
+[[step]]
+# batch: run prunes the variants of deleted originals; watch removes them on the notification
+settle = ["img/a.jpg"]
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { status = 404 }

@@ -1,0 +1,41 @@
+[package]
+name = "imagenext-server"
+version = "1.0.0"
+description = "image/next server: serves originals and WebP/AVIF variants behind a web server or a CDN, and converts after the response"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[[bin]]
+name = "imagenext-server"
+path = "src/main.rs"
+
+[dependencies]
+imagenext-core = { path = "../imagenext-core" }
+imagenext-worker = { path = "../imagenext-worker" }
+imagenext-codec = { path = "../imagenext-codec" }
+bytes = "1"
+clap = { version = "4.5", features = ["derive"] }
+http = "1"
+http-body = "1"
+http-body-util = "0.1"
+httpdate = "1"
+hyper = { version = "1", features = ["server", "client", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio", "server", "http1", "client-legacy", "server-graceful"] }
+hyper-rustls = { version = "0.27", default-features = false, features = ["http1", "ring", "webpki-roots", "tls12"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "signal", "fs", "io-util", "time", "macros", "sync"] }
+
+[target."cfg(unix)".dependencies]
+libc = "0.2"
+
+[target."cfg(windows)".dependencies]
+windows-service = "0.8"
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["test-util"] }

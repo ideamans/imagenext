@@ -1,0 +1,2 @@
+; imagenext-server's default port. A web server in front of it (httpd_t) may connect (imagenext.te).
+(portcon tcp 8090 (system_u object_r imagenext_port_t ((s0) (s0))))

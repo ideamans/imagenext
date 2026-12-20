@@ -1,0 +1,19 @@
+id = "min-saving-reject"
+title = "min_saving: a variant not small enough is rejected (a .none mark); the original, without Vary"
+settings = { min_saving = 0.95 }
+site = [{ path = "img/a.jpg", fixture = "photo.jpg" }]
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { type = "original", vary = true, cache = "short" }
+
+[[step]]
+settle = ["img/a.jpg"]
+
+[[step]]
+files = { present = ["cache:img/a.jpg.webp.none"], absent = ["cache:img/a.jpg.webp"] }
+
+[[step]]
+# every wanted format was rejected: the original will not vary, long cache
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { type = "original", vary = false, cache = "long" }

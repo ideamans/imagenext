@@ -1,0 +1,24 @@
+id = "animated-gif"
+title = "Animated GIF: an animated WebP; under policy avif the GIF stays (unsupported, no Vary)"
+site = [{ path = "img/anim.gif", fixture = "anim.gif" }]
+
+[[step]]
+settle = ["img/anim.gif"]
+
+[[step]]
+request = { file = "img/anim.gif", accept = "chrome" }
+expect = { type = "webp", vary = true, cache = "long", body_contains = "ANIM" }
+
+[[step]]
+configure = { policy = "avif" }
+
+[[step]]
+settle = ["img/anim.gif"]
+
+[[step]]
+files = { present = ["cache:img/anim.gif.avif.none"], absent = ["cache:img/anim.gif.avif"] }
+
+[[step]]
+eventually = 5   # the forms read <state_dir>/settings at most once a second
+request = { file = "img/anim.gif", accept = "chrome" }
+expect = { type = "original", vary = false, cache = "long" }

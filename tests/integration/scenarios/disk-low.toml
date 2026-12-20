@@ -1,0 +1,18 @@
+id = "disk-low"
+title = "min_free above the free space: originals, no conversion, disk.low logged"
+settings = { min_free = "1000000GB" }
+site = [{ path = "img/a.jpg", fixture = "photo.jpg" }]
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { type = "original", vary = true }
+
+[[step]]
+refused = { paths = ["img/a.jpg"], log = "disk.low" }
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { type = "original", vary = true }
+
+[[step]]
+files = { absent = ["cache:img/a.jpg.webp", "cache:img/a.jpg.webp.none"] }

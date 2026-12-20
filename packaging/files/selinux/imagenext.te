@@ -1,0 +1,27 @@
+policy_module(imagenext, 1.1.0)
+
+########################################
+# image/next on RHEL-compatible systems (mod_imagenext, nginx-module-imagenext, imagenext-server).
+#
+# /var/lib/imagenext holds each site's state (settings, effective.toml, LMDB records, locks, slots) and the
+# variants of the server and the modules. httpd and nginx run as httpd_t; the modules' bundled converter
+# (/usr/libexec/imagenext/<apache|nginx>/imagenext-convert, bin_t) runs in the same domain. imagenext-watch,
+# imagenext-batch and imagenext-server run unconfined. imagenext-server's default port (8090) is imagenext_port_t
+# (imagenext-port.cil), to which a web server in front of it may connect (http_port_t would need the
+# httpd_can_network_relay boolean). Another port: semanage port -a -t imagenext_port_t -p tcp <port>.
+
+gen_require(`
+	type httpd_t;
+')
+
+type imagenext_port_t;
+corenet_port(imagenext_port_t)
+allow httpd_t imagenext_port_t:tcp_socket name_connect;
+
+type imagenext_var_lib_t;
+files_type(imagenext_var_lib_t)
+
+files_search_var_lib(httpd_t)
+manage_dirs_pattern(httpd_t, imagenext_var_lib_t, imagenext_var_lib_t)
+manage_files_pattern(httpd_t, imagenext_var_lib_t, imagenext_var_lib_t)
+allow httpd_t imagenext_var_lib_t:file map;

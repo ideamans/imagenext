@@ -1,0 +1,29 @@
+# imagenext-server settings. Manual: server/configuration and reference/configuration.
+# Unknown keys are errors: check with `sudo -u www-data imagenext-server check`.
+# Configuration changes need a restart: sudo systemctl restart imagenext-server
+
+listen = "127.0.0.1:8090"   # host:port, or "unix:/run/imagenext/imagenext.sock"
+
+# Local mode: the document root your web server serves (required).
+root = "/var/www/html"
+# Variants and state go to /var/lib/imagenext/<site>/{cache,state} (<site> = var-www-html here).
+
+# Proxy mode instead: remove `root` and set the origin (originals are copied to
+# /var/lib/imagenext/<origin host>/originals).
+# origin = "https://origin.example.com"
+# origin_host = "origin.example.com"   # Host header sent to the origin
+# origin_timeout = "10s"
+# error_cache = "10s"
+# revalidate = "1h"
+
+policy = "webp"            # webp, avif or smallest
+jobs = 1                   # images converted at the same time
+
+# Cache-Control: none by default. Set both when a CDN or a caching proxy sits in front.
+# short_cache = "5s"       # an original served while its variant is being made
+# long_cache = "1d"        # variants, and originals that stay as they are
+
+# debug_header = true      # X-Imagenext with the decision (not behind a shared cache)
+
+[webp]
+quality = 80

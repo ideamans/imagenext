@@ -1,0 +1,18 @@
+[package]
+name = "imagenext-worker"
+version = "1.0.0"
+description = "image/next worker: converts sources into adopted WebP/AVIF variants and keeps the cache consistent"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+imagenext-codec = { version = "1.0.0", path = "../imagenext-codec" }
+imagenext-core = { version = "1.0.0", path = "../imagenext-core" }
+sha2 = "0.11.3"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+toml = "1.2.3"
+serde_json = "1.0.154"

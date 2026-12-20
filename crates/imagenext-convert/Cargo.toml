@@ -1,0 +1,19 @@
+[package]
+name = "imagenext-convert"
+version = "1.0.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+description = "The converter bundled with the Apache and nginx modules: converts the originals it is given within the `jobs` slots, then exits."
+
+[dependencies]
+imagenext-core = { version = "1.0.0", path = "../imagenext-core" }
+imagenext-worker = { version = "1.0.0", path = "../imagenext-worker" }
+
+[target."cfg(unix)".dependencies]
+libc = "0.2.191"
+
+[dev-dependencies]
+tempfile = "3.27.0"

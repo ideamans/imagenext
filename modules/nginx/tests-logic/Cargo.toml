@@ -1,0 +1,21 @@
+# Runs the nginx module's plain-Rust logic (src/logic.rs) and its double-fork spawn (src/spawn.rs) without an nginx source tree:
+#
+#   cargo test --manifest-path modules/nginx/tests-logic/Cargo.toml
+#
+# The module crate itself needs nginx-sys (a configured nginx) and links nginx's symbols, so its own
+# `cargo test` only works inside nginx's build; this crate includes the same file with #[path].
+[package]
+name = "ngx_imagenext_logic_tests"
+version = "0.0.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+imagenext-core = { path = "../../../crates/imagenext-core" }
+libc = "0.2"
+
+[workspace]

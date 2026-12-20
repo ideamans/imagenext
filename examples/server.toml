@@ -1,0 +1,33 @@
+# imagenext-server: /etc/imagenext/server.toml (FreeBSD: copy /usr/local/etc/imagenext/server.toml.sample).
+# Unknown keys are errors. Manual: server/configuration and reference/configuration.
+
+listen = "127.0.0.1:8090"  # host:port or unix:/run/imagenext/imagenext.sock
+
+# Local mode: the document root (required).
+root = "/var/www/html"
+
+# Proxy mode instead: remove `root` (originals go to /var/lib/imagenext/<origin host>/originals) and set
+# origin = "https://origin.example.com"
+# origin_host = "origin.example.com"   # Host header sent to the origin (default: the origin's host)
+# origin_timeout = "10s"
+# error_cache = "10s"
+# revalidate = "1h"
+
+# cache_dir = "/var/lib/imagenext/var-www-html/cache"     # default
+# state_dir = "/var/lib/imagenext/var-www-html/state"     # default
+
+policy = "webp"
+jobs = 1
+min_free = "1GB"
+
+# Cache-Control: none by default. Set both when a CDN or a caching proxy sits in front.
+# short_cache = "5s"       # an original served while its variant is being made
+# long_cache = "1d"        # variants, and originals that stay as they are
+
+debug_header = false       # X-Imagenext with the decision
+
+[webp]
+quality = 80
+
+[log]
+level = "info"

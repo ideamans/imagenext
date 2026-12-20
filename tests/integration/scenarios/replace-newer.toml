@@ -1,0 +1,28 @@
+id = "replace-newer"
+title = "An original replaced under the same name (newer time): never the old variant from a form that compares"
+site = [{ path = "img/a.jpg", fixture = "photo.jpg" }]
+
+[[step]]
+settle = ["img/a.jpg"]
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { type = "webp", vary = true, cache = "long" }
+
+[[step]]
+put = { path = "img/a.jpg", fixture = "photo2.jpg", mtime = "+10" }
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { type = "original", vary = true, cache = "short" }
+[step.on.rules]
+type = "webp"   # the rules serve a variant by existence until run / the watcher converts again (documented)
+[step.on.watch]
+skip = true     # the watcher may already have converted it
+
+[[step]]
+settle = ["img/a.jpg"]
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { type = "webp", vary = true, cache = "long" }

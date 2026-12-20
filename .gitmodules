@@ -1,0 +1,9 @@
+[submodule "crates/imagenext-codec/deps/libwebp"]
+	path = crates/imagenext-codec/deps/libwebp
+	url = https://github.com/webmproject/libwebp.git
+[submodule "crates/imagenext-codec/deps/libavif"]
+	path = crates/imagenext-codec/deps/libavif
+	url = https://github.com/AOMediaCodec/libavif.git
+[submodule "crates/imagenext-codec/deps/aom"]
+	path = crates/imagenext-codec/deps/aom
+	url = https://aomedia.googlesource.com/aom

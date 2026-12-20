@@ -1,0 +1,115 @@
+/* 2Dフラット シリーズ共通のスタイル。各ページは SVG ステージと固有の状態だけを持つ */
+:root {
+  --bg: #f4f6fa;
+  --ink: #1f2633;
+  --muted: #6b7385;
+  --line: #d5dae5;
+  --card: #ffffff;
+  --rec: #e5484d;
+  --rec-soft: #f6c3c4;
+  --play: #12a594;
+  --play-soft: #a7e3d6;
+  --req: #3e63dd;
+  --edit: #f59e0b;
+  --slow: #e5484d;
+  --fast: #12a594;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --scene-color: var(--ink);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Noto Sans JP', system-ui, sans-serif;
+  padding: 16px;
+}
+.wrap { max-width: 1200px; margin: 0 auto; }
+header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 0 12px; }
+header h1 { font-size: clamp(18px, 2.4vw, 24px); margin: 0; font-weight: 900; }
+header span { color: var(--muted); font-size: 14px; }
+header a { color: var(--muted); font-size: 13px; margin-left: auto; }
+
+.stage {
+  background: var(--card);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(20,30,60,.06), 0 8px 24px rgba(20,30,60,.06);
+  overflow: hidden;
+}
+svg.stage-svg { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+svg text { font-family: 'Noto Sans JP', system-ui, sans-serif; }
+svg .mono { font-family: var(--mono); }
+
+/* ---- player UI（FlatPlayer が組み立てる） ---- */
+.caption {
+  margin-top: 12px;
+  background: var(--card);
+  border-radius: 12px;
+  padding: 14px 18px;
+  min-height: 72px;
+  line-height: 1.7;
+  font-size: clamp(14px, 1.6vw, 16px);
+  border-left: 6px solid var(--scene-color);
+  transition: border-color .4s;
+}
+.caption b { margin-right: .5em; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+.controls button {
+  font: inherit; font-size: 14px; font-weight: 700;
+  border: 2px solid var(--line); background: var(--card); color: var(--ink);
+  border-radius: 999px; padding: 6px 14px; cursor: pointer;
+}
+.controls button.on { border-color: var(--ink); background: var(--ink); color: #fff; }
+.controls .right { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.controls .icon { padding: 6px 12px; }
+.controls button.toggle { font-weight: 400; }
+.controls button.toggle.on { font-weight: 700; }
+.controls button.toggle::before { content: '○ '; }
+.controls button.toggle.on::before { content: '● '; }
+.bar { position: relative; height: 18px; margin-top: 6px; cursor: pointer; touch-action: none; }
+.bar::before { content: ''; position: absolute; left: 0; right: 0; top: 7px; height: 4px; background: var(--line); border-radius: 2px; }
+.bar i { position: absolute; left: 0; top: 7px; height: 4px; width: 0; background: var(--ink); border-radius: 2px; }
+.bar b { position: absolute; top: 4px; width: 2px; height: 10px; margin-left: -1px; background: var(--muted); border-radius: 1px; opacity: .45; }
+.bar.step b { opacity: 1; background: var(--edit); }
+.bar:hover::before, .bar:hover i { top: 6px; height: 6px; }
+.stop-note { font-size: 13px; color: var(--muted); }
+.stop-note.on { color: var(--edit); font-weight: 700; }
+
+/* ---- SVG 共通ユーティリティ ---- */
+.fade { transition: opacity .45s; }
+.hidden { opacity: 0; pointer-events: none; }
+.blink { animation: blink 1s steps(2, start) infinite; }
+@keyframes blink { to { visibility: hidden; } }
+.dash { stroke-dasharray: 8 8; animation: dash 0.8s linear infinite; }
+@keyframes dash { to { stroke-dashoffset: -16; } }
+
+@media (max-width: 560px) {
+  .controls .right { margin-left: 0; }
+  .controls button { padding: 6px 10px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blink, .dash { animation: none; }
+}
+
+/* ---- 他のサイトへの埋め込み（?embed=1） ---- */
+[data-embed] body { padding: 8px; }
+[data-embed] header a[target="_top"] { display: none; }
+.embed-credit { margin-top: 8px; font-size: 12px; color: var(--muted); text-align: right; }
+.embed-credit a { color: inherit; }
+
+/* ---- 読み上げ付きの動画のポップアップ（player.js の「動画で見る」） ---- */
+.video-popup {
+  position: fixed; inset: 0; z-index: 100;
+  /* 舞台の位置（上寄せ）に出す。iframe は説明文と操作ボタンの分だけ縦に長く、中央に置くと下にずれる */
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 16px; background: rgba(15, 20, 30, .82);
+}
+.video-popup-inner { position: relative; width: min(100%, calc((100vh - 32px) * 16 / 9)); }
+.video-popup video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; }
+.video-popup-close {
+  position: absolute; top: 8px; right: 8px; z-index: 1;
+  width: 36px; height: 36px; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, .9); color: var(--ink);
+  font: 700 22px/1 system-ui, sans-serif; cursor: pointer;
+}

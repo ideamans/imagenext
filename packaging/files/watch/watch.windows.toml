@@ -1,0 +1,17 @@
+# imagenext-watch: %ProgramData%\imagenext\watch.toml
+# Register the service once (elevated): imagenext-watch.exe service install --config C:\ProgramData\imagenext\watch.toml
+# then: Start-Service imagenext-watch. All keys: https://imagenext.net/en/reference/configuration
+
+# Document root holding the originals (single quotes: backslashes are literal).
+root = 'C:\inetpub\wwwroot'
+
+# cache_dir = 'C:\inetpub\wwwroot\imagenext'     # default: <root>\imagenext (IIS serves it)
+# state_dir = 'C:\ProgramData\imagenext\C-inetpub-wwwroot\state'
+
+policy = "webp"            # webp | avif | smallest
+inventory = "0 3 * * *"    # cron (local time), @hourly / @daily, or an interval such as "4h"
+settle = "2s"
+
+# A Windows service has no stderr: keep a log file.
+[log]
+file = 'C:\ProgramData\imagenext\logs\imagenext-watch.log'

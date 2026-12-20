@@ -1,0 +1,39 @@
+id = "cache-layout-unknown"
+title = "An unknown cache layout (a newer package's cache): originals, nothing converted, cache.layout logged"
+site = [
+  { path = "img/a.jpg", fixture = "photo.jpg" },
+  { path = "img/b.jpg", fixture = "photo2.jpg" },
+]
+
+[[step]]
+settle = ["img/a.jpg"]
+
+[[step]]
+edit_state = { file = "settings", pattern = '^layout = \d+$', replace = "layout = 99" }
+
+[[step]]
+# A running form does not notice yet (listed in CONTRIBUTING.md, Known gaps): restart it, as after an upgrade.
+restart = true
+
+[[step]]
+refused = { paths = ["img/b.jpg", "img/a.jpg"], log = "cache.layout" }
+[step.on.batch]
+exit = 2
+[step.on.watch]
+exit = 2
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { type = "original" }
+[step.on.rules]
+type = "webp"   # the rules serve what exists
+[step.on.php]
+type = "webp"   # imagenext.php reads the state only when a conversion is wanted (CONTRIBUTING.md, Known gaps)
+
+[[step]]
+request = { file = "img/b.jpg", accept = "chrome" }
+expect = { type = "original" }
+[step.on.batch]
+type = "webp"   # run converted every image before the layout changed
+[step.on.watch]
+skip = true     # the watcher may or may not have converted it before the layout changed

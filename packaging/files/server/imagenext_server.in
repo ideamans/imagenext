@@ -1,0 +1,55 @@
+#!/bin/sh
+# @MARKER@
+#
+# PROVIDE: imagenext_server
+# REQUIRE: LOGIN NETWORKING
+# KEYWORD: shutdown
+#
+# Add to /etc/rc.conf (sysrc imagenext_server_enable=YES):
+#
+# imagenext_server_enable (bool): Set to YES to start imagenext-server. Default: NO
+# imagenext_server_config (path): Default: /usr/local/etc/imagenext/server.toml
+# imagenext_server_user (user):   The web server's user. Default: www
+#                                 (rc.subr runs daemon(8) as this user)
+# imagenext_server_flags (str):   Extra options for imagenext-server. Default: empty
+#
+# The script creates the site's directory under /var/db/imagenext as root
+# (`imagenext-server prepare`), then rc.subr runs daemon(8) as that user:
+# -f detaches from the terminal (or ssh session) that started it, -r restarts the
+# program when it exits, -P writes the pid file, -o/-H write
+# /var/log/imagenext-server.log and reopen it for newsyslog.
+
+. /etc/rc.subr
+
+name="imagenext_server"
+rcvar="imagenext_server_enable"
+
+load_rc_config $name
+
+: ${imagenext_server_enable:="NO"}
+: ${imagenext_server_config:="@CONFIG@"}
+: ${imagenext_server_user:="@USER@"}
+: ${imagenext_server_flags:=""}
+
+# daemon(8) runs as root and starts the program as ${_run_as} (-u): the pid file stays root's, so the
+# web server's user cannot redirect the signals of `service stop` or newsyslog. rc.subr would run daemon
+# itself as ${name}_user (su -m), so that variable is moved aside.
+_run_as=${imagenext_server_user}
+unset imagenext_server_user
+
+program="@BIN@"
+pidfile="/var/run/${name}.pid"
+logfile="/var/log/imagenext-server.log"
+command="/usr/sbin/daemon"
+command_args="-f -r -u ${_run_as} -P ${pidfile} -H -o ${logfile} ${program} --config ${imagenext_server_config} ${imagenext_server_flags}"
+required_files="${imagenext_server_config}"
+start_precmd="imagenext_server_prestart"
+
+imagenext_server_prestart()
+{
+	# The program runs as ${_run_as} and reopens the log for newsyslog (-H): the log is theirs.
+	touch "${logfile}" && chown "${_run_as}" "${logfile}" && chmod 0640 "${logfile}"
+	"${program}" prepare --config "${imagenext_server_config}" --user "${_run_as}" >/dev/null
+}
+
+run_rc_command "$1"

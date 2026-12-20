@@ -1,0 +1,17 @@
+# Test package for pkg.imagenext.net. Built by build.sh with nfpm in docker.
+name: imagenext-hello
+arch: amd64
+platform: linux
+version: 0.0.1
+release: 1
+maintainer: image/next <packages@imagenext.net>
+description: Test package for the pkg.imagenext.net pipeline (prints a greeting with jq). Not part of image/next.
+homepage: https://pkg.imagenext.net/
+license: MIT
+depends:
+  - jq
+contents:
+  - src: ./imagenext-hello
+    dst: /usr/bin/imagenext-hello
+    file_info:
+      mode: 0755

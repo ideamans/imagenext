@@ -1,0 +1,9 @@
+# LMDB (the records) is opened at the same time by processes built against different C libraries: the web
+# server's module (glibc) and the bundled static converter / batch / watch / server (musl). Their default
+# process-shared mutexes have different layouts (MDB_VERSION_MISMATCH), so every Linux build uses SysV
+# semaphores, whose layout the kernel owns. Keep this for every Linux target; other systems keep LMDB's default.
+[env]
+CFLAGS_x86_64_unknown_linux_musl = "-DMDB_USE_SYSV_SEM"
+CFLAGS_aarch64_unknown_linux_musl = "-DMDB_USE_SYSV_SEM"
+CFLAGS_x86_64_unknown_linux_gnu = "-DMDB_USE_SYSV_SEM"
+CFLAGS_aarch64_unknown_linux_gnu = "-DMDB_USE_SYSV_SEM"

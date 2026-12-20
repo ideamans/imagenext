@@ -1,0 +1,56 @@
+id = "first-request"
+title = "First request: the original (short cache), conversion after the response, then the variant (long cache)"
+# Every scenario starts with short_cache = "5s", long_cache = "1d", min_free = "0" (driver/core.py DEFAULTS).
+# Config-only forms (batch, watch: the web server's rules) send no Cache-Control, and Vary with every image;
+# the driver applies that to `cache` and `vary = false`. Their "conversion" is `run` (batch) or the watcher.
+
+site = [
+  { path = "img/a.jpg", fixture = "photo.jpg" },
+  { path = "img/b.png", fixture = "photo.png" },
+  { path = "hello.txt", fixture = "hello.txt" },
+]
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { type = "original", vary = true, cache = "short" }
+
+[[step]]
+request = { file = "img/b.png", accept = "chrome" }
+expect = { type = "original", vary = true, cache = "short" }
+
+[[step]]
+settle = ["img/a.jpg", "img/b.png"]
+
+[[step]]
+request = { file = "img/a.jpg", accept = "chrome" }
+expect = { type = "webp", vary = true, cache = "long" }
+
+[[step]]
+request = { file = "img/b.png", accept = "chrome" }
+expect = { type = "webp", vary = true, cache = "long" }
+
+[[step]]
+# A client without WebP keeps the original: long cache, and Vary (another client gets the variant)
+request = { file = "img/a.jpg", accept = "old" }
+expect = { type = "original", vary = true, cache = "long" }
+
+[[step]]
+# The query string is ignored for local originals
+request = { path = "/img/a.jpg?v=3", accept = "chrome" }
+expect = { type = "webp", vary = true }
+[step.on.proxy]
+skip = true   # proxy mode: the query is part of the identity (scenario proxy-query)
+
+[[step]]
+request = { path = "/img/missing.jpg", accept = "chrome" }
+expect = { status = 404 }
+
+[[step]]
+# Not an image: served as usual, no Vary, no Cache-Control from image/next
+request = { file = "hello.txt", accept = "chrome" }
+expect = { type = "original", vary = false, cache = "none" }
+[step.on.proxy]
+status = 404            # proxy mode relays images only; the CDN sends other paths to the origin (D-19)
+
+[[step]]
+files = { present = ["cache:img/a.jpg.webp", "cache:img/b.png.webp"], absent = ["cache:img/a.jpg.avif"] }

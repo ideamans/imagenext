@@ -1,0 +1,19 @@
+[package]
+name = "imagenext-ffi"
+version = "1.0.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+description = "C ABI over imagenext-core for the Apache module (include/imagenext.h)."
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+imagenext-core = { version = "1.0.0", path = "../imagenext-core" }
+libc = "0.2.191"
+
+[dev-dependencies]
+tempfile = "3.27.0"

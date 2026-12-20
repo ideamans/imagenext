@@ -1,0 +1,139 @@
+/* image/next documentation: small additions on top of vitepress-daisyui-theme. */
+
+/* ---------- Same look as the landing page (imagenext-landing/.vitepress/theme/style.css) ----------
+   Colours, type and header are copied from it; change both together. */
+@plugin 'daisyui/theme' {
+  name: 'imagenext';
+  default: true;
+  color-scheme: light;
+  --color-base-100: #fbfdff;
+  --color-base-200: #f1f6fb;
+  --color-base-300: #dbe5ee;
+  --color-base-content: #122035;
+  --color-primary: #007660;
+  --color-primary-content: #fbfdff;
+  --color-secondary: #233653;
+  --color-secondary-content: #fbfdff;
+  --color-accent: #007660;
+  --color-accent-content: #fbfdff;
+  --color-neutral: #233653;
+  --color-neutral-content: #fbfdff;
+  --radius-box: 0.75rem;
+  --radius-field: 0.5625rem;
+}
+@plugin 'daisyui/theme' {
+  name: 'imagenext-dark';
+  prefersdark: true;
+  color-scheme: dark;
+  --color-base-100: #060a13;
+  --color-base-200: #0a101c;
+  --color-base-300: #1c2636;
+  --color-base-content: #f3f7ff;
+  --color-primary: #66f4d1;
+  --color-primary-content: #060a13;
+  --color-secondary: #c0cada;
+  --color-secondary-content: #060a13;
+  --color-accent: #66f4d1;
+  --color-accent-content: #060a13;
+  --color-neutral: #132133;
+  --color-neutral-content: #f3f7ff;
+  --radius-box: 0.75rem;
+  --radius-field: 0.5625rem;
+}
+
+:root {
+  --inx-line: #23496a26;
+  --inx-heading: #233653;
+  --inx-hover: #e6f2f8;
+}
+:root.dark {
+  --inx-line: #b3c9ef26;
+  --inx-heading: #c0cada;
+  --inx-hover: #132133;
+}
+body {
+  font-family: 'DM Sans Variable', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+code, kbd, pre, samp {
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+}
+
+/* Header: 76px bar, blurred background, a hairline under it, the lockup at 30px, nav in 14px / 500 */
+html {
+  scroll-padding-top: 92px;
+}
+body > #app > div > header,
+header.sticky {
+  background: color-mix(in srgb, var(--color-base-100) 91%, transparent);
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--inx-line);
+}
+/* Width and padding stay the theme's (max-w-[88rem], px-4/6/8), the same as the body below,
+   so the lockup lines up with the sidebar. */
+header.sticky > .navbar {
+  min-height: 76px;
+}
+header.sticky > .navbar img {
+  height: 30px;
+  width: auto;
+  max-width: none;
+  flex-shrink: 0;
+}
+header.sticky .navbar-start {
+  width: auto;
+  flex: 1 1 auto;
+}
+header.sticky .navbar-start > a {
+  flex-shrink: 0;
+}
+header.sticky nav > a,
+header.sticky nav summary {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--inx-heading);
+}
+header.sticky nav > a.text-primary,
+header.sticky nav summary.text-primary {
+  color: var(--color-primary);
+}
+header.sticky nav > a:hover,
+header.sticky nav summary:hover,
+header.sticky .navbar-end .btn:hover {
+  background: var(--inx-hover);
+  color: var(--color-primary);
+}
+@media (max-width: 767px) {
+  header.sticky > .navbar {
+    min-height: 68px;
+  }
+  header.sticky > .navbar img {
+    height: 26px;
+  }
+}
+
+
+/* The "status" line at the top of pages describing planned features. */
+.status-planned {
+  font-size: 0.875rem;
+}
+
+/* D2 diagrams: one SVG per color mode (plugins/d2.ts). */
+.d2-diagram {
+  margin: 1.5rem 0;
+  text-align: center;
+}
+/* block, not inline-block: a shrink-to-fit link around an SVG without intrinsic size collapses to 0 */
+.d2-diagram a {
+  display: block;
+  cursor: zoom-in;
+}
+.d2-diagram img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+}
+html.dark .d2-diagram .d2-light,
+html:not(.dark) .d2-diagram .d2-dark {
+  display: none;
+}

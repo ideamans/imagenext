@@ -1,0 +1,25 @@
+# imagenext-watch: /etc/imagenext/watch.toml. Edit root, then: sudo systemctl enable --now imagenext-watch
+# The file is always read (or the one given with --config / IMAGENEXT_CONFIG). Unknown keys are errors.
+# All keys: https://imagenext.net/en/reference/configuration
+
+# Document root holding the originals.
+root = "/var/www/html"
+
+# cache_dir = "/var/www/html/imagenext"                # default: <root>/imagenext (your web server serves it)
+# state_dir = "/var/lib/imagenext/var-www-html/state"  # default: /var/lib/imagenext/<site>/state
+
+policy = "webp"            # webp | avif | smallest (changing it rebuilds the cache at the next start)
+
+# A full check right after start and on this schedule: a cron expression (local time),
+# @hourly / @daily, or an interval such as "4h".
+inventory = "0 3 * * *"
+# Convert a changed image once it has not changed for this long.
+settle = "2s"
+
+# exclude = ["private/**"] # globs relative to root that are never converted
+# jobs = 1                 # images converted in parallel; keep 1 on a small server
+# min_free = "1GB"         # stop converting below this free space
+
+# [log]
+# level = "info"           # error | warn | info | debug
+# format = "text"          # text | json

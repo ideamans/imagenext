@@ -1,0 +1,33 @@
+id = "protected-directory"
+title = "A directory the web server protects stays protected: its images are excluded and never served as variants"
+protect = ["private"]
+settings = { exclude = ["private/**"] }
+skip = { local = "imagenext-server in local mode serves the whole root; protect directories in the web server in front" }
+site = [
+  { path = "img/a.jpg", fixture = "photo.jpg" },
+  { path = "private/secret.jpg", fixture = "photo2.jpg" },
+]
+
+[[step]]
+request = { file = "private/secret.jpg", accept = "chrome" }
+expect = { status = 403 }
+[step.on.iis]
+status = 404   # IIS hides the directory (requestFiltering hiddenSegments)
+
+[[step]]
+settle = ["img/a.jpg"]
+
+[[step]]
+request = { file = "private/secret.jpg", accept = "chrome" }
+expect = { status = 403 }
+[step.on.iis]
+status = 404   # IIS hides the directory (requestFiltering hiddenSegments)
+
+[[step]]
+request = { file = "private/secret.jpg", accept = "old" }
+expect = { status = 403 }
+[step.on.iis]
+status = 404   # IIS hides the directory (requestFiltering hiddenSegments)
+
+[[step]]
+files = { absent = ["cache:private/secret.jpg.webp", "cache:private/secret.jpg.webp.none"] }
