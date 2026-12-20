@@ -306,7 +306,13 @@ gpg --verify SHA256SUMS.asc SHA256SUMS
 
 リポジトリの索引、パッケージ、`SHA256SUMS` は、同じ鍵で署名します。鍵は
 `https://pkg.imagenext.net/imagenext.asc` にあります。FreeBSD の pkg リポジトリは pkg 独自の形式で署名し、その公開鍵は
-`https://pkg.imagenext.net/freebsd/imagenext.pub` にあります。フィンガープリントはリリースの時点でこのページと GitHub に載せます。
+`https://pkg.imagenext.net/freebsd/imagenext.pub` にあります。
+
+| 鍵 | フィンガープリント |
+|---|---|
+| OpenPGP（`imagenext.asc`、「image/next packages」、期限 2028-12-19） | `0038 487C AFB5 3C19 5CBE 25E9 3B9B 88E0 90BF 00CE` |
+| FreeBSD pkg（`imagenext.pub`、DER 形式の公開鍵の SHA-256） | `46fc834be8c3452b9fd35bec4087fc7f9bc8aa53297baa3ce421f69988f43d38` |
+
 鍵を更新するときは、期限の前に新しい鍵を同じ URL に置き、リリースノートで知らせます。
 
 ## 更新

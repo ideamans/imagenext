@@ -37,6 +37,15 @@ nginx のブロック、PHP の配列）で受け取ります。詳しくは[設
 
 image/next は、1 台のサーバーとローカルのファイルシステムで動く小規模サイトを対象にしています。
 
+## 署名鍵
+
+pkg.imagenext.net のリポジトリとパッケージは、次の鍵で署名しています。
+
+| 鍵 | フィンガープリント |
+|---|---|
+| OpenPGP（[`imagenext.asc`](https://pkg.imagenext.net/imagenext.asc)、期限 2028-12-19） | `0038 487C AFB5 3C19 5CBE 25E9 3B9B 88E0 90BF 00CE` |
+| FreeBSD pkg（[`imagenext.pub`](https://pkg.imagenext.net/freebsd/imagenext.pub)、DER 形式の公開鍵の SHA-256） | `46fc834be8c3452b9fd35bec4087fc7f9bc8aa53297baa3ce421f69988f43d38` |
+
 ## ライセンス
 
 MIT です。[LICENSE](LICENSE) を見てください。コントリビュートには CLA への同意が必要です。

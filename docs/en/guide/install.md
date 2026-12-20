@@ -309,8 +309,14 @@ gpg --verify SHA256SUMS.asc SHA256SUMS
 
 Repository indexes, packages and `SHA256SUMS` are signed with one key, published at
 `https://pkg.imagenext.net/imagenext.asc`. The FreeBSD pkg repository is signed in pkg's own format; its public key is
-`https://pkg.imagenext.net/freebsd/imagenext.pub`. The fingerprints will be listed on this page and on GitHub at
-release. Before a key expires, a new key is published at the same URL and announced in the release notes.
+`https://pkg.imagenext.net/freebsd/imagenext.pub`.
+
+| Key | Fingerprint |
+|---|---|
+| OpenPGP (`imagenext.asc`, "image/next packages", expires 2028-12-19) | `0038 487C AFB5 3C19 5CBE 25E9 3B9B 88E0 90BF 00CE` |
+| FreeBSD pkg (`imagenext.pub`, SHA-256 of the DER public key) | `46fc834be8c3452b9fd35bec4087fc7f9bc8aa53297baa3ce421f69988f43d38` |
+
+Before a key expires, a new key is published at the same URL and announced in the release notes.
 
 ## Upgrading
 
