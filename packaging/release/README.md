@@ -27,7 +27,7 @@ Builds every package of a revision on its platforms, packages it and hands it to
 | `freebsd_amd64` | `$FREEBSD_HOST` (FreeBSD 15.2) | native cargo; `pkg create` and `pkg repo` also run there |
 | `windows_amd64` | `$WINDOWS_HOST` | native cargo inside `vcvars64.bat` (otherwise CMake picks Strawberry Perl's MinGW gcc) |
 | `darwin_arm64` | this Mac | native cargo (archives only; Homebrew is not done here) |
-| modules | `$AMD64_HOST` (amd64), this Mac (arm64) | Apache: `imagenext-build/module-{debian12,debian13,ubuntu2204,ubuntu2404,alma8,alma9,alma10,al2023}` (`prototype/builders`; arm64 images on this Mac for debian13, ubuntu2404, alma10, al2023); nginx: `modules/nginx/build-in-container.sh` in the distribution's own image; FreeBSD on `$FREEBSD_HOST`: Apache with the ports' `apache24`, nginx with the pkg `nginx` (`modules/nginx/build-freebsd.sh`) |
+| modules | `$AMD64_HOST` (amd64), this Mac (arm64) | Apache: `imagenext-build/module-{debian12,debian13,ubuntu2204,ubuntu2404,alma8,alma9,alma10,al2023}` (arm64 images on this Mac for debian13, ubuntu2404, alma10, al2023); nginx: `modules/nginx/build-in-container.sh` in the distribution's own image; FreeBSD on `$FREEBSD_HOST`: Apache with the ports' `apache24`, nginx with the pkg `nginx` (`modules/nginx/build-freebsd.sh`) |
 
 Linux programs and the modules' converter are static musl binaries with LMDB on SysV semaphores
 (`.cargo/config.toml`), so a module (glibc) and the converter share records.
@@ -35,7 +35,7 @@ Linux programs and the modules' converter are static musl binaries with LMDB on 
 ## A release
 
 ```sh
-R=packaging/release; V=0.1.0; C=<commit>
+R=packaging/release; V=1.0.0; C=<commit>
 for p in linux_amd64 linux_arm64 freebsd_amd64; do $R/build-bins.sh $p $C imagenext-batch imagenext-watch imagenext-server imagenext-convert; done
 $R/build-bins.sh windows_amd64 $C imagenext-batch imagenext-watch imagenext-server
 $R/build-bins.sh darwin_arm64 $C imagenext-batch imagenext-watch imagenext-server
@@ -56,7 +56,7 @@ ssh "$AMD64_HOST" 'bash -s -- imagenext-batch imagenext-watch imagenext-server' 
   conflict between independently released packages); `%post` loads the copy with the highest `;; policy version`.
   Bump `policy_module(imagenext, <version>)` in `imagenext.te` whenever the policy changes.
 - **Publishing the same version again with other contents**: `RELEASE=2` for package.sh / package-module.sh
-  (deb and rpm `0.1.0-2`, FreeBSD `0.1.0_1`). Archive names carry only the version.
+  (deb and rpm `1.0.0-2`, FreeBSD `1.0.0_1`). Archive names carry only the version.
 - The input tree (`$PKGSITE_IN`) holds every published version; the generator rebuilds the whole site from it. Take a
   package off the site by removing its directory there and running `publish.sh`.
 - A Windows build interrupted halfway can leave a stale codec build script output (`webpmux` not found next time):

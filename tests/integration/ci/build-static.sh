@@ -4,7 +4,7 @@
 #
 #   tests/integration/ci/build-static.sh [<out dir>]       (default target/it-bins)
 #
-# Uses rust:1-alpine with the packages of the release builder (prototype/builders/static-musl). Cargo's registry
+# Uses rust:1-alpine with the packages of the release builder (imagenext-build/static-musl). Cargo's registry
 # and target go to INX_STATIC_CACHE (default target/it-static), so a second build is incremental.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)

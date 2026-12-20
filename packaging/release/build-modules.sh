@@ -9,7 +9,7 @@
 #                                                                (modules/nginx/build-in-container.sh, distro images)
 #                 nginx/freebsd                         (on $FREEBSD_HOST, the pkg nginx: build-freebsd.sh)
 #   arch:         amd64 (default; docker on $AMD64_HOST) | arm64 (docker here; Apache needs the module-* image built
-#                 here too: prototype/builders/build-all.sh module <tag>...)
+#                 here too: the imagenext-build/module-* builder images)
 # Output: $REL_WORK/modules/<commit12>/<kind>/<target>_<arch>/ with the .so and BUILDINFO, a shell fragment:
 #   format=deb|rpm|freebsd  repo=<suite | EL release | ABI>  depends="<package dependencies>"  webserver=<version>
 set -euo pipefail
