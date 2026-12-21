@@ -1,0 +1,20 @@
+name: Feature request
+description: Something image/next should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do on your site, and what stands in the way.
+    validations: { required: true }
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+  - type: dropdown
+    id: form
+    attributes:
+      label: Forms concerned
+      multiple: true
+      options: [Batch, PHP, Watch, Apache module, nginx module, Web server, All]

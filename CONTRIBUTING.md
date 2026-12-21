@@ -12,6 +12,18 @@ license and under other licenses in the future; you keep the copyright to your w
 The CLA text and the signing bot are being prepared. Until they are in place, please open an
 issue before sending a pull request.
 
+## Issues and pull requests
+
+- **Bugs and feature requests** are GitHub issues (the templates ask for the form, the version and the environment).
+  Technical questions are not answered in issues; paid support is described in the documentation.
+- **Security problems** are reported privately: see [SECURITY.md](SECURITY.md).
+- One pull request per issue, from a branch, closing it (`Closes #123`). Pull requests are squash-merged once CI
+  passes. A change ships with its tests, the documentation in both languages and an entry under *Unreleased* in
+  [CHANGELOG.md](CHANGELOG.md).
+- Each package is versioned on its own and follows Semantic Versioning: fixes make a patch release, new features or
+  settings a minor release. A release tags each package it publishes `<package>-v<version>` and has GitHub release
+  notes taken from the changelog.
+
 ## Development
 
 ```sh

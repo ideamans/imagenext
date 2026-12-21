@@ -1,0 +1,32 @@
+name: Bug report
+description: Something image/next does wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A security problem? Do not open an issue: see [SECURITY.md](https://github.com/ideamans/imagenext/blob/main/SECURITY.md).
+        Questions are not answered here (paid support: https://www.imagenext.net/ja/project/support).
+  - type: dropdown
+    id: form
+    attributes:
+      label: Form
+      options: [Batch, PHP, Watch, Apache module, nginx module, Web server, Several / not sure]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations: { required: true }
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: Configuration (without secrets), commands, an image if it is about one image.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Output of `version` (or the PHP admin page), OS and version, web server and version.
+      render: text
+    validations: { required: true }

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/ideamans/imagenext/security/advisories/new
+    about: Report it privately, not as an issue.
+  - name: Documentation
+    url: https://www.imagenext.net/
+    about: Installation, configuration and troubleshooting for every form.
