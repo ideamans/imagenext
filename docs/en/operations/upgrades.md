@@ -16,6 +16,60 @@ modules' converter reset and convert again by themselves; with `imagenext-batch`
 Encoder upgrades (libwebp, libavif, aom) do not convert existing variants again. Reset if you want them
 re-encoded.
 
+## Automatic updates {#automatic-updates}
+
+An image/next release can carry security fixes. The operating system's automatic updates can install image/next too,
+and no form needs a hand after an update:
+
+| Form | After an update |
+|---|---|
+| Batch | The next run is the new version |
+| Watch service, Web server | The package restarts the service (a stopped service is not started) |
+| Apache module | The converter: from the next conversion. The module: the package reloads Apache gracefully |
+| nginx module | The converter: from the next conversion. The module: the package loads it again with nginx's online upgrade |
+| PHP | Not covered (replace the zip, [PHP upgrades](../php/operations#updating)) |
+
+A module is loaded again only when the web server is running and its configuration passes the test; otherwise
+nothing happens and the previous version keeps running (the warning is in the package manager's log).
+
+### Debian and Ubuntu (unattended-upgrades)
+
+By default unattended-upgrades installs only the distribution's security updates. Add the image/next repository:
+
+```sh
+sudo apt install unattended-upgrades
+echo 'Unattended-Upgrade::Origins-Pattern { "origin=image/next"; };' |
+  sudo tee /etc/apt/apt.conf.d/51imagenext-unattended-upgrades > /dev/null
+sudo unattended-upgrade --dry-run --debug 2>&1 | grep -i imagenext   # check that it is included
+```
+
+apt repositories have no "security only" classification, so every image/next update is installed.
+
+### RHEL-compatible (dnf-automatic)
+
+```sh
+sudo dnf install dnf-automatic
+# set apply_updates = yes under [commands] in /etc/dnf/automatic.conf
+sudo systemctl enable --now dnf-automatic.timer
+```
+
+The image/next repository marks security fixes in `updateinfo`, so `upgrade_type = security` and
+`dnf upgrade --security` install image/next's security updates (check with `dnf updateinfo list`).
+`upgrade_type = default` installs every update.
+
+### FreeBSD
+
+FreeBSD's `pkg` has no automatic updates. If cron runs `pkg upgrade -y`, follow it with
+`service imagenext_watch restart` (watch service) or `service apache24 graceful` (Apache module):
+FreeBSD packages do not restart services on upgrade.
+
+### When nginx is upgraded
+
+The nginx module loads only into the nginx version it was built for. An update that moves the distribution's nginx to
+another version is kept back until the matching module is published
+([nginx module operations](../nginx-module/operations#reloads-and-upgrades)). Security fixes that keep the version are
+not held back.
+
 ## Sharing a cache
 
 Each package is versioned and released on its own, so packages sharing one cache (a module with `imagenext-batch`,

@@ -92,7 +92,12 @@ first (unknown settings, bad values, a block in the wrong context, a missing `ro
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-Upgrading the package replaces the module and the converter together; see
+Upgrading the package replaces the module and the converter together. The converter is started for each
+conversion, so the next one is the new version. `nginx -s reload` (`systemctl reload nginx`) keeps using the module
+nginx loaded first, so when nginx is running and passes `nginx -t`, the package performs nginx's online upgrade (a new
+master process starts and the old one quits; no connection is dropped. `invoke-rc.d nginx upgrade` on Debian and
+Ubuntu, `nginx-upgrade` on RHEL-compatible systems), and restarts nginx if that fails. When `nginx -t` fails it does
+nothing and prints a warning. To load the module again by hand, use that upgrade or a restart, not a reload. See
 [Upgrades and resets](../operations/upgrades).
 
 The module is built for one nginx version. When the distribution ships an nginx the module is not built for yet:

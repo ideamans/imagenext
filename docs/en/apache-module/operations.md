@@ -93,7 +93,10 @@ sudo apachectl configtest && sudo systemctl reload apache2   # Debian, Ubuntu (R
 
 `configtest` does not read `.htaccess`; a mistake there shows as a `500` and in the error log.
 
-Upgrading the package replaces the module and the converter together; see
+Upgrading the package replaces the module and the converter together. The converter is started for each
+conversion, so the next one is the new version. For the module, the package reloads Apache gracefully when Apache is
+running and its configuration passes the test (a running request is not cut); when the test fails it does not reload
+and prints a warning. On FreeBSD, run `service apache24 graceful` after `pkg upgrade`. See
 [Upgrades and resets](../operations/upgrades).
 
 ## Removing

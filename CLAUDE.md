@@ -45,6 +45,12 @@ The design notes and the decisions behind them are kept outside this repository.
 - ICC profiles are parsed by moxcms (pure Rust). Do not add lcms2 or another C CMS. Profiles over
   `MAX_ICC_BYTES` (4 MB) are refused (a PNG iCCP inflates to hundreds of MB); an animation composites at most
   `ANIMATION_BUDGET` (20) × `max_pixels` in all (frames × screen); `avif::encode` refuses sides over 65536 / `int`.
+- **Upgrades must take effect without a hand** (docs `operations/upgrades#automatic-updates`, unattended-upgrades and
+  dnf-automatic). Programs `try-restart` their service; a module package reloads the running web server after a
+  configuration test (`packaging/release/package-module.sh`): Apache gracefully, nginx with its **online upgrade**
+  (`invoke-rc.d nginx upgrade` / `nginx-upgrade`), never `nginx -s reload`, which keeps the module loaded first
+  (tested). Security releases get an advisory in `$PKGSITE_IN/.advisories/` so dnf's `updateinfo` marks them
+  (`packaging/pkgsite/README.md`). Keep these when changing packaging.
 - Bumping a submodule changes output: update `versions()` in `src/lib.rs`, the README tables and
   rerun the equivalence tests.
 

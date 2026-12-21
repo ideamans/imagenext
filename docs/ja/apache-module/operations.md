@@ -93,8 +93,11 @@ sudo apachectl configtest && sudo systemctl reload apache2   # Debian, Ubuntu (R
 
 `configtest` は `.htaccess` を読みません。そこでの誤りは `500` とエラーログに現れます。
 
-パッケージを更新すると、モジュールと変換プログラムが一緒に入れ替わります。[更新とリセット](../operations/upgrades)
-を参照してください。
+パッケージを更新すると、モジュールと変換プログラムが一緒に入れ替わります。変換プログラムは変換のたびに起動するので、
+次の変換から新しい版になります。モジュールは、Apache が動いていて設定の検査に通れば、パッケージが Apache を
+graceful に再読み込みして読み込み直します（処理中のリクエストは切れません）。検査に通らないときは再読み込みせず、
+警告を表示します。FreeBSD では `pkg upgrade` のあとに `service apache24 graceful` を実行してください。
+[更新とリセット](../operations/upgrades) を参照してください。
 
 ## 削除
 

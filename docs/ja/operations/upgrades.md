@@ -16,6 +16,60 @@ description: 更新したとき、変換の設定を変えたときに起きる�
 エンコーダ（libwebp、libavif、aom）を更新しても、既存の次世代版は変換し直されません。符号化し直したい場合は
 リセットしてください。
 
+## 自動で更新する {#automatic-updates}
+
+image/next の更新には、セキュリティの修正を含むことがあります。OS の自動更新の仕組みで、image/next も自動で
+更新できます。どの形態も、更新したあとに人の手を要りません。
+
+| 形態 | 更新したときの動き |
+|---|---|
+| バッチ処理 | 次の実行から新しい版 |
+| 監視サービス・Web サーバー | パッケージがサービスを再起動する（止めてあるサービスは起動しない） |
+| Apache モジュール | 変換プログラムは次の変換から新しい版。モジュールは、パッケージが Apache を graceful に再読み込みする |
+| nginx モジュール | 変換プログラムは次の変換から新しい版。モジュールは、パッケージが nginx のオンラインアップグレードで読み込み直す |
+| PHP | 対象外（zip を置き換える。[PHP の更新](../php/operations#更新)） |
+
+モジュールの再読み込みは、Web サーバーが動いていて設定の検査に通るときだけ行います。通らないときは何もせず、
+前の版のまま動き続けます（警告はパッケージマネージャーのログに残ります）。
+
+### Debian・Ubuntu（unattended-upgrades）
+
+unattended-upgrades は、既定ではディストリビューションのセキュリティ更新しか入れません。image/next のリポジトリを
+加えます。
+
+```sh
+sudo apt install unattended-upgrades
+echo 'Unattended-Upgrade::Origins-Pattern { "origin=image/next"; };' |
+  sudo tee /etc/apt/apt.conf.d/51imagenext-unattended-upgrades > /dev/null
+sudo unattended-upgrade --dry-run --debug 2>&1 | grep -i imagenext   # 対象になったか確かめる
+```
+
+apt のリポジトリには「セキュリティ更新だけ」の区別がないため、image/next のすべての更新が入ります。
+
+### RHEL 互換（dnf-automatic）
+
+```sh
+sudo dnf install dnf-automatic
+# /etc/dnf/automatic.conf の [commands] で apply_updates = yes にする
+sudo systemctl enable --now dnf-automatic.timer
+```
+
+image/next のリポジトリはセキュリティの修正を `updateinfo` で示すので、`upgrade_type = security` でも、
+`dnf upgrade --security` でも、image/next のセキュリティ更新が入ります（`dnf updateinfo list` で確かめられます）。
+`upgrade_type = default` では、すべての更新が入ります。
+
+### FreeBSD
+
+FreeBSD の `pkg` には自動更新の仕組みがありません。cron などで `pkg upgrade -y` を実行する場合は、続けて
+`service imagenext_watch restart`（監視サービス）や `service apache24 graceful`（Apache モジュール）を実行してください。
+FreeBSD のパッケージは、更新しても自分ではサービスを再起動しません。
+
+### nginx を更新するとき
+
+nginx モジュールは、作った nginx の版でしか読み込めません。ディストリビューションが nginx の版を上げた更新は、
+対応するモジュールを公開するまで保留されます（[nginx モジュールの運用](../nginx-module/operations#再読み込みと更新)）。
+同じ版のままのセキュリティ修正は保留されません。
+
 ## キャッシュを共有する
 
 パッケージは版もリリースも別々なので、1つのキャッシュを共有するパッケージ（モジュールと `imagenext-batch` など）は

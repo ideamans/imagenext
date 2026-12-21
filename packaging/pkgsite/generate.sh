@@ -186,11 +186,75 @@ done
 cd - > /dev/null
 
 # ---- rpm ------------------------------------------------------------------------------------------------
+# Advisories (<input>/.advisories/*.txt, README.md) become updateinfo.xml, so that `dnf upgrade --security` and
+# dnf-automatic's `upgrade_type = security` pick up a security release. An advisory lists rpm names and the version
+# that fixes it; each repository gets the advisories that have at least one of those packages in it. Prints the XML
+# and succeeds only when there is at least one.
+xml_escape() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/"/\&quot;/g'; }
+updateinfo() { # <Packages dir>
+  local adv field n=0 body id type severity issued title version packages desc rpm name ver rel arch file
+  [ -d "$IN/.advisories" ] || return 1
+  body=$(
+    for adv in "$IN"/.advisories/*.txt; do
+      [ -f "$adv" ] || continue
+      id=; type=; severity=; issued=; title=; version=; packages=
+      while IFS= read -r field && [ -n "$field" ]; do
+        case "$field" in
+        id:*) id=${field#id:} ;; type:*) type=${field#type:} ;; severity:*) severity=${field#severity:} ;;
+        issued:*) issued=${field#issued:} ;; title:*) title=${field#title:} ;; version:*) version=${field#version:} ;;
+        packages:*) packages=${field#packages:} ;;
+        esac
+      done < "$adv"
+      id=$(echo $id); type=$(echo $type); severity=$(echo $severity); issued=$(echo $issued); version=$(echo $version)
+      title=$(echo "$title" | sed 's/^ *//')
+      case "$type" in security|bugfix|enhancement) ;; *) die "$adv: type must be security, bugfix or enhancement" ;; esac
+      [ -n "$id" ] && [ -n "$issued" ] && [ -n "$title" ] && [ -n "$version" ] && [ -n "$packages" ] ||
+        die "$adv: id, issued, title, version and packages are required"
+      desc=$(sed '1,/^$/d' "$adv")
+      list=
+      for rpm in "$1"/*.rpm; do
+        [ -f "$rpm" ] || continue
+        read -r name ver rel arch < <(rpm -qp --nosignature --qf '%{NAME} %{VERSION} %{RELEASE} %{ARCH}\n' "$rpm" 2>/dev/null)
+        [ "$ver" = "$version" ] || continue
+        case " $packages " in *" $name "*) ;; *) continue ;; esac
+        file=$(basename "$rpm")
+        list+="      <package name=\"$name\" version=\"$ver\" release=\"$rel\" epoch=\"0\" arch=\"$arch\" src=\"\"><filename>$file</filename></package>
+"
+      done
+      [ -n "$list" ] || continue
+      cat <<EOF
+  <update from="packages@imagenext.net" status="stable" type="$type" version="1">
+    <id>$id</id>
+    <title>$(printf '%s' "$title" | xml_escape)</title>
+    <issued date="$issued 00:00:00"/>
+    <updated date="$issued 00:00:00"/>
+    <rights>image/next</rights>
+    <release>image/next</release>
+$( [ "$type" = security ] && [ -n "$severity" ] && echo "    <severity>$severity</severity>" )
+    <summary>$(printf '%s' "$title" | xml_escape)</summary>
+    <description>$(printf '%s' "$desc" | xml_escape)</description>
+    <references/>
+    <pkglist>
+      <collection short="image/next">
+        <name>image/next</name>
+$list      </collection>
+    </pkglist>
+  </update>
+EOF
+    done
+  )
+  [ -n "$body" ] || return 1
+  printf '<?xml version="1.0" encoding="UTF-8"?>\n<updates>\n%s\n</updates>\n' "$body" | sed '/^$/d'
+}
+
 for rel in $EL_RELEASES; do
   for arch in $RPM_ARCHES; do
     d="$OUT/rpm/el/$rel/$arch"
     mkdir -p "$d/Packages"
     createrepo_c --quiet --revision "$SOURCE_DATE_EPOCH" --set-timestamp-to-revision "$d" > /dev/null
+    if updateinfo "$d/Packages" > "$WORK/updateinfo.xml"; then
+      modifyrepo_c --mdtype=updateinfo "$WORK/updateinfo.xml" "$d/repodata" > /dev/null
+    fi
     sign_detached "$d/repodata/repomd.xml" "$d/repodata/repomd.xml.asc"
   done
 done

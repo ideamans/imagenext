@@ -331,6 +331,8 @@ brew upgrade                            # macOS
 
 モジュールと `imagenext-batch` のように1つのキャッシュを共有するパッケージは、同じ版である必要はありません。
 キャッシュの構成の版が同じなら一緒に動きます（[キャッシュを共有する](../operations/upgrades#キャッシュを共有する)）。
+OS の自動更新（unattended-upgrades、dnf-automatic）で更新する方法は、[自動で更新する](../operations/upgrades#automatic-updates)
+を参照してください。
 版を固定する場合は `apt install imagenext-batch=1.4.0-1`、`dnf install imagenext-batch-1.4.0` のように指定します。更新したときに起きることは
 [更新とリセット](../operations/upgrades) を参照してください。
 

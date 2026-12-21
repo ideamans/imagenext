@@ -335,6 +335,8 @@ brew upgrade                            # macOS
 Packages that share a cache, such as a module and `imagenext-batch`, need not be on the same version; they work
 together while they use the same cache layout ([Sharing a cache](../operations/upgrades#sharing-a-cache)). To pin a
 version, use `apt install imagenext-batch=1.4.0-1` or `dnf install imagenext-batch-1.4.0`.
+To let the operating system's automatic updates (unattended-upgrades, dnf-automatic) install image/next, see
+[Automatic updates](../operations/upgrades#automatic-updates).
 See [Upgrades and resets](../operations/upgrades) for what an upgrade changes.
 
 ## Removing

@@ -72,12 +72,16 @@ for k in nginx apache; do
 done
 
 # Debian maintainer scripts for Apache (apache2-maintscript-helper: enable on install, disable on removal).
+# On an upgrade, a graceful reload makes Apache load the new module (the parent unloads its modules and reads them
+# again; a running request is not cut). apache2_reload tests the configuration first and does nothing when Apache is
+# stopped. The converter needs nothing: it is started for each conversion, so the next one is the new binary.
 cat > "$stage/apache-postinst.sh" <<'EOF'
 #!/bin/sh
 set -e
 if [ -e /usr/share/apache2/apache2-maintscript-helper ]; then
   . /usr/share/apache2/apache2-maintscript-helper
   apache2_invoke enmod imagenext || exit 1
+  if [ "$1" = configure ] && [ -n "$2" ]; then apache2_reload reload || true; fi
 fi
 EOF
 {
@@ -93,12 +97,23 @@ EOF
 
 # Debian: enable the module on the first install (as Debian's libnginx-mod-* packages do); a link the
 # administrator removed stays removed on upgrades. Removing the package removes the link.
+# On an upgrade, nginx must start a new master to load the new module: `nginx -s reload` keeps the module it loaded
+# first (dlopen of the same path returns the one already loaded; tested on Debian 13). The online upgrade (USR2, then
+# QUIT to the old master) does it without dropping a connection, as Debian's nginx package does for itself; a restart
+# is the fallback. Nothing happens when nginx is stopped or its configuration does not pass `nginx -t`.
 cat > "$stage/nginx-postinst.sh" <<'EOF'
 #!/bin/sh
 set -e
 if [ "$1" = configure ] && [ -z "$2" ]; then
   mkdir -p /etc/nginx/modules-enabled
   ln -sf /usr/share/nginx/modules-available/mod-http-imagenext.conf /etc/nginx/modules-enabled/50-mod-http-imagenext.conf
+fi
+if [ "$1" = configure ] && [ -n "$2" ] && invoke-rc.d --quiet nginx status >/dev/null 2>&1; then
+  if nginx -t -q >/dev/null 2>&1; then
+    invoke-rc.d nginx upgrade >/dev/null 2>&1 || invoke-rc.d nginx restart || true
+  else
+    echo "image/next: nginx -t failed, so nginx keeps the previous module until it is restarted." >&2
+  fi
 fi
 EOF
 cat > "$stage/nginx-postrm.sh" <<'EOF'
@@ -110,6 +125,35 @@ EOF
 # rpm: the SELinux policy module (packaging/files/selinux/: rpm-post.sh, rpm-postun.sh; the same in package.sh).
 cp "$selinux" "$stage/imagenext.cil"
 { echo '#!/bin/sh'; cat "$files/selinux/rpm-post.sh"; echo 'exit 0'; } > "$stage/rpm-post.sh"
+# rpm upgrades: %pre ($1 = 2) leaves a mark and %posttrans (which cannot tell an install from an upgrade) reloads the
+# running web server after a configuration test. httpd's reload is graceful and loads the new module; nginx needs a new
+# master (nginx-upgrade from the distribution's nginx package, a restart if that fails). See the deb scripts above.
+for k in apache nginx; do
+  printf '%s\n' '#!/bin/sh' \
+    "if [ \"\$1\" -ge 2 ] 2>/dev/null; then mkdir -p /run/imagenext && touch /run/imagenext/upgraded-$k; fi" 'exit 0' \
+    > "$stage/$k-pre.sh"
+done
+cat > "$stage/apache-posttrans.sh" <<'EOF'
+#!/bin/sh
+[ -e /run/imagenext/upgraded-apache ] || exit 0
+rm -f /run/imagenext/upgraded-apache
+if systemctl -q is-active httpd 2>/dev/null; then
+  if httpd -t >/dev/null 2>&1; then systemctl reload httpd || :
+  else echo "image/next: httpd -t failed, so httpd keeps the previous module until it is reloaded." >&2; fi
+fi
+exit 0
+EOF
+cat > "$stage/nginx-posttrans.sh" <<'EOF'
+#!/bin/sh
+[ -e /run/imagenext/upgraded-nginx ] || exit 0
+rm -f /run/imagenext/upgraded-nginx
+if systemctl -q is-active nginx 2>/dev/null; then
+  if nginx -t -q >/dev/null 2>&1; then
+    { [ -x /usr/bin/nginx-upgrade ] && /usr/bin/nginx-upgrade >/dev/null 2>&1; } || systemctl restart nginx || :
+  else echo "image/next: nginx -t failed, so nginx keeps the previous module until it is restarted." >&2; fi
+fi
+exit 0
+EOF
 { echo '#!/bin/sh'; cat "$files/selinux/rpm-postun.sh"; echo 'exit 0'; } > "$stage/rpm-postun.sh"
 rpm_selinux() { # <kind> <package>: the rpm's own copy of the policy and the scripts (nfpm contents continue)
   cat <<EOF
@@ -117,6 +161,7 @@ rpm_selinux() { # <kind> <package>: the rpm's own copy of the policy and the scr
     dst: /usr/share/selinux/packages/imagenext/$2/imagenext.cil
     file_info: { mode: 0644 }
 scripts:
+  preinstall: ../$1-pre.sh
   postinstall: ../rpm-post.sh
   preremove: ../$1-preun.sh
   postremove: ../rpm-postun.sh
@@ -301,7 +346,7 @@ EOF
       rpm_selinux nginx $name
     ;;
     esac
-    [ "$format" = rpm ] && printf 'rpm:\n  group: System Environment/Daemons\n  summary: "%s"\n' "$summary"
+    [ "$format" = rpm ] && printf 'rpm:\n  group: System Environment/Daemons\n  summary: "%s"\n  scripts:\n    posttrans: ../%s-posttrans.sh\n' "$summary" "$kind"
   } > "$w/nfpm.yaml"
   docker run --rm --user "$(id -u):$(id -g)" -v "$stage:/s" -v "$files:$files:ro" -w "/s/$t" "$NFPM_IMAGE" \
     pkg --config nfpm.yaml --packager "$format" --target /s/"$t"/out/ > /dev/null

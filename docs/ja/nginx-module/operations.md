@@ -92,8 +92,13 @@ sudo restorecon -R /srv/imagenext
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-パッケージを更新すると、モジュールと変換プログラムが一緒に入れ替わります。[更新とリセット](../operations/upgrades)
-を参照してください。
+パッケージを更新すると、モジュールと変換プログラムが一緒に入れ替わります。変換プログラムは変換のたびに起動するので、
+次の変換から新しい版になります。nginx は `nginx -s reload`（`systemctl reload nginx`）では最初に読み込んだモジュールを
+使い続けるため、nginx が動いていて `nginx -t` に通れば、パッケージが nginx のオンラインアップグレード（新しい
+マスタープロセスを起動して古いものを終了する。接続は切れません。Debian・Ubuntu では `invoke-rc.d nginx upgrade`、
+RHEL 互換では `nginx-upgrade`）を行って読み込み直します。失敗したときは再起動します。`nginx -t` に通らないときは
+何もせず、警告を表示します。手で読み込み直すときも、再読み込みではなくこのアップグレードか再起動を使ってください。
+[更新とリセット](../operations/upgrades) を参照してください。
 
 モジュールは1つの nginx の版に合わせて作っています。モジュールがまだ対応していない nginx をディストリビューションが出したとき:
 

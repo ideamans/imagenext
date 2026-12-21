@@ -52,6 +52,14 @@ $R/publish.sh
 ssh "$AMD64_HOST" 'bash -s -- imagenext-batch imagenext-watch imagenext-server' < $R/verify.sh
 ```
 
+- **A release that fixes something** gets an advisory in `$PKGSITE_IN/.advisories/` before `publish.sh`
+  (`../pkgsite/README.md`, Advisories): `type: security` makes it a security update for dnf (`dnf upgrade --security`,
+  dnf-automatic). Write it for every security fix; the release notes say the same in prose.
+- **Upgrading a module reloads the web server** (deb postinst, rpm `%posttrans` after an upgrade mark in `%pre`): Apache
+  with a graceful reload, nginx with the online upgrade of its master (`invoke-rc.d nginx upgrade`, `nginx-upgrade`),
+  because `nginx -s reload` keeps the module it loaded first. Both only when the server is running and its
+  configuration passes the test. The converter needs nothing (started per conversion). Programs (`package.sh`)
+  `try-restart` their service on upgrade.
 - **SELinux**: each rpm of the modules and the server carries its own copy of `imagenext.cil` (one shared path would
   conflict between independently released packages); `%post` loads the copy with the highest `;; policy version`.
   Bump `policy_module(imagenext, <version>)` in `imagenext.te` whenever the policy changes.

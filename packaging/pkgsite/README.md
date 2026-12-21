@@ -48,6 +48,27 @@ that disallows everything (for a staging copy with test keys). The default is th
   sets `gpgcheck=1`. A signed rpm differs from the input file, so the served `SHA256SUMS` is computed after signing.
 - `latest` is a symlink to the highest version by `sort -V`.
 
+### Advisories (`<input>/.advisories/*.txt`)
+
+One file per release that fixes something, kept for good (the run rebuilds everything). They become `updateinfo.xml`
+in every dnf repository that holds one of the listed packages at that version, so that `dnf upgrade --security` and
+dnf-automatic with `upgrade_type = security` install a security release. Header lines, a blank line, the description:
+
+```text
+id: INX-2027-0001
+type: security                 security | bugfix | enhancement
+severity: Important            security only: Critical | Important | Moderate | Low
+issued: 2027-01-15
+title: imagenext-convert: out-of-bounds read in the GIF decoder
+version: 1.0.1                 the version that fixes it
+packages: imagenext-batch imagenext-watch imagenext-server mod_imagenext nginx-module-imagenext
+
+What was wrong, who is affected, what to do.
+```
+
+`packages` are rpm names. apt has no such classification: unattended-upgrades selects by origin
+(`origin=image/next`, docs `operations/upgrades`), so it takes every image/next release.
+
 ## Output layout
 
 ```text
