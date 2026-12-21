@@ -1,6 +1,6 @@
 [package]
 name = "imagenext-codec"
-version = "1.0.0"
+version = "1.0.1"
 description = "WebP and AVIF encoding for image/next: memory-safe decoders, cwebp/avifenc-equivalent settings"
 edition.workspace = true
 license.workspace = true

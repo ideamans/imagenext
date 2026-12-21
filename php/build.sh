@@ -1,7 +1,7 @@
 #!/bin/sh
 # Assembles imagenext-php_<version>.zip from php/imagenext/ and the bundled imagenext-batch binaries.
 #
-#   php/build.sh --version 1.0.0 \
+#   php/build.sh --version 1.0.1 \
 #     --linux-amd64 path/to/imagenext-batch --linux-arm64 path/to/imagenext-batch \
 #     --freebsd-amd64 path/to/imagenext-batch [--out dir] [--allow-missing]
 #

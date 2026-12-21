@@ -83,8 +83,8 @@ imagenext-batch version
 ```
 
 ```text
-imagenext-batch 1.0.0
-core 1.0.0, cache layout 3
+imagenext-batch 1.0.1
+core 1.0.1, cache layout 3
 libwebp 1.6.0, libavif 1.4.1, aom 3.13.2
 ```
 

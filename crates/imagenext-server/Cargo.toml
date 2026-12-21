@@ -1,6 +1,6 @@
 [package]
 name = "imagenext-server"
-version = "1.0.0"
+version = "1.0.1"
 description = "image/next server: serves originals and WebP/AVIF variants behind a web server or a CDN, and converts after the response"
 edition.workspace = true
 license.workspace = true

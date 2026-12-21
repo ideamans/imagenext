@@ -16,7 +16,7 @@
  * differ. Supports PHP 7.4 to 8.4 with no extension beyond the defaults. MIT License.
  */
 
-const INX_VERSION = '1.0.0-dev';
+const INX_VERSION = '1.0.1-dev';
 const INX_LAYOUT = '3';
 const INX_STALE_AFTER = 300;   // seconds: a slot lock not refreshed for this long is stale
 const INX_FOLD_WINDOW = 60;    // identical warn/error events are logged once per minute

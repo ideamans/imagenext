@@ -413,7 +413,7 @@ dependencies = [
 
 [[package]]
 name = "imagenext-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "globset",
  "heed",
@@ -538,7 +538,7 @@ dependencies = [
 
 [[package]]
 name = "ngx_imagenext"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "imagenext-core",
  "libc",
