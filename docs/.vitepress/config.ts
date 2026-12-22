@@ -29,6 +29,8 @@ export default withTheme({
     ['link', { rel: 'icon', href: '/favicon.ico', sizes: '48x48' }],
     ['link', { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }],
     ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
+    // Analytics (GA4 and Mautic) of www.imagenext.net, served by ideaman's tag manager
+    ['script', { src: 'https://tags.ideamans.com/scripts/imagenext.js', async: '' }],
   ],
 
   // ```d2 blocks become SVG diagrams at build time (see plugins/d2.ts).
