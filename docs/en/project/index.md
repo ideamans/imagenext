@@ -5,7 +5,7 @@ description: What image/next ships today, on which platforms, and what comes nex
 
 # Status and roadmap
 
-All six forms are released as packages, together and at one version (image/next 1.0.2: `imagenext-batch 1.0.2`, …). The version of each
+All six forms are released as packages, together and at one version (image/next 1.0.3: `imagenext-batch 1.0.3`, …). The version of each
 package is on [pkg.imagenext.net](https://pkg.imagenext.net/).
 
 ## Today
