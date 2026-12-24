@@ -8,6 +8,17 @@ description: ホスティングで導入・設定できる範囲に応じて ima
 どの形態も、同じキャッシュから同じ次世代版を配信します。違うのは **誰が判断し、誰が配信し、誰が変換するか** で、
 そのためにホスティングに求めるものも変わります。
 
+::: tip まず試す
+Linux・FreeBSD・macOS なら、インストールスクリプトで root 権限なしに `imagenext-batch` を導入し、`--root` で画像のディレクトリを既定の設定のまま変換できます（次世代版は `./public/imagenext` に書き、オリジナルは変更しません）。
+
+```sh
+curl --proto '=https' --tlsv1.2 -fsSL https://pkg.imagenext.net/install.sh | sh -s -- imagenext-batch
+imagenext-batch run --root ./public
+```
+
+サイトに導入するときは、下から形態を選んでください。どの形態も、概要と「はじめかた」のページから始まります。パッケージは [インストール](./install) を参照してください。
+:::
+
 *図の太枠が image/next、それ以外は既存のものです。図をクリックすると原寸で開きます。*
 
 ### [監視サービス](../watch/)

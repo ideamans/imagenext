@@ -77,6 +77,17 @@ PHP はこれを同梱し、モジュールは同じコードから作った変�
 | プラットフォーム | Linux x86_64 / aarch64、FreeBSD amd64 / arm64、Windows x64。macOS arm64 はテスト用 |
 | ディスク | ローカルのファイルシステムにキャッシュを置く。通常はオリジナルの 25〜50% |
 
+## 導入
+
+pkg.imagenext.net のリポジトリを一度登録してから、パッケージで導入します（[インストール](../guide/install)）。root 権限なしですぐに試すなら、インストールスクリプトで導入して、画像のディレクトリを変換します。
+
+```sh
+curl --proto '=https' --tlsv1.2 -fsSL https://pkg.imagenext.net/install.sh | sh -s -- imagenext-batch
+imagenext-batch run --root ./public
+```
+
+`--root` だけを指定すると、既定の設定でそのディレクトリを変換し、次世代版を `./public/imagenext` に書きます。オリジナルは変更しません。導入先が `PATH` にないときは、スクリプトがそう表示します。サイトへの導入の手順は [はじめかた](./get-started) です。
+
 ## 詳しい流れ
 
 Web サーバーは次世代版のファイルがあるかどうかだけで判断し、次世代版は一括変換が作ります。

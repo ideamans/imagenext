@@ -62,8 +62,12 @@ AVIF 版も同じ仕組みで作れます（[変換の方針](../guide/policies)
 | | |
 |---|---|
 | Apache | `mod_rewrite`、`AllowOverride FileInfo` |
-| PHP | 最新版で動作を確認します |
+| PHP | 7.4 以降（7.4 と 8.3 で動作を確認しています） |
 | Linux x86_64 / aarch64、FreeBSD amd64 | アップロードしたバイナリを実行できること（zip にはプラットフォームごとのバイナリが入っており、`imagenext.php` がホスティングに合うものを選ぶ） |
+
+## 導入
+
+<https://pkg.imagenext.net/download/imagenext-php/latest/> から `imagenext-php_<版>.zip` を取得して展開し、`imagenext/` フォルダをドキュメントルートにアップロードします。管理用のトークンの設定と `.htaccess` の規則の追加は [はじめかた](./get-started) にあります。
 
 ## 詳しい流れ
 
