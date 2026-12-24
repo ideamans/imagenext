@@ -123,6 +123,40 @@ fn batch_then_serve() {
     assert_eq!((again.converted, again.fresh), (0, 5), "{again:?}");
 }
 
+/// PNG -> WebP is lossless unless `lossless_png = false`; JPEG stays lossy (#13).
+#[test]
+fn png_is_lossless_by_default() {
+    fn chunk(path: &Path) -> [u8; 4] {
+        let b = std::fs::read(path).unwrap();
+        b[12..16].try_into().unwrap()
+    }
+    let s = site("webp");
+    assert!(s.config.webp.lossless_png);
+    Worker::open(s.config.clone())
+        .unwrap()
+        .batch(RunOptions::default())
+        .unwrap();
+    let cache = &s.config.cache_dir;
+    assert_eq!(&chunk(&cache.join("img/photo.png.webp")), b"VP8L", "lossless bitstream");
+    assert_eq!(&chunk(&cache.join("img/photo.jpg.webp")), b"VP8 ", "JPEG stays lossy");
+
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("html");
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::copy(fixtures().join("photo-like.png"), root.join("photo.png")).unwrap();
+    let lossy = site_with(dir, root, "[webp]\nlossless_png = false\n");
+    assert_ne!(lossy.config.conversion_hash(), s.config.conversion_hash());
+    Worker::open(lossy.config.clone())
+        .unwrap()
+        .batch(RunOptions::default())
+        .unwrap();
+    assert_eq!(
+        &chunk(&lossy.config.cache_dir.join("photo.png.webp")),
+        b"VP8 ",
+        "lossy on request"
+    );
+}
+
 #[test]
 fn changed_and_deleted_originals() {
     let s = site("webp");
@@ -202,7 +236,10 @@ fn convert_after_the_response() {
 #[test]
 fn files_carry_the_originals_time_and_marks() {
     let s = site("webp");
-    let w = Worker::open(s.config.clone()).unwrap();
+    // Lossy, where the flat PNG does not shrink enough (losslessly it does): the mark is what is tested.
+    let mut c = s.config.clone();
+    c.webp.lossless_png = false;
+    let w = Worker::open(c).unwrap();
     w.batch(RunOptions::default()).unwrap();
     let cache = &s.config.cache_dir;
     let original = FileStat::of(&s.root.join("img/photo.jpg")).unwrap();
@@ -532,6 +569,7 @@ fn prune_without_records() {
     let s = site("webp");
     let mut off = s.config.clone();
     off.records = imagenext_core::Records::Off;
+    off.webp.lossless_png = false; // the flat PNG is rejected lossy: a mark to prune
     let w = Worker::open(off).unwrap();
     w.batch(RunOptions::default()).unwrap();
     let cache = &s.config.cache_dir;

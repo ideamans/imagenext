@@ -53,8 +53,8 @@ smaller".
 
 ```toml
 [webp]
-quality = 80          # cwebp -q, JPEG and PNG
-lossless_png = false  # true: exact, larger
+quality = 80          # cwebp -q, JPEG (and PNG with lossless_png = false)
+lossless_png = true   # PNG exact; false: lossy, smaller for photo-like PNGs
 
 [avif]
 preset = "balanced"   # balanced | compact | fast

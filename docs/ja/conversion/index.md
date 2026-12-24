@@ -14,7 +14,7 @@ image/next は libwebp 1.6.0、libavif 1.4.1、aom 3.13.2 を、版を固定し�
 | 入力 | WebP | AVIF |
 |---|---|---|
 | JPEG（ベースライン、プログレッシブ、グレー、CMYK / YCCK） | 非可逆 | ✓ |
-| PNG（1〜16bit、グレー、パレット、透過、Adam7） | 非可逆。`lossless_png` で可逆 | ✓（16bit は 12bit の AVIF になる） |
+| PNG（1〜16bit、グレー、パレット、透過、Adam7） | 可逆。`lossless_png = false` で非可逆 | ✓（16bit は 12bit の AVIF になる） |
 | GIF（静止・アニメーション） | 可逆、アニメーション | 対象外（そのまま配信） |
 | APNG | 対象外 | 対象外 |
 
@@ -24,8 +24,9 @@ image/next は libwebp 1.6.0、libavif 1.4.1、aom 3.13.2 を、版を固定し�
 
 | 設定 | 対応するコマンドライン |
 |---|---|
-| WebP、JPEG / PNG | `cwebp -q <quality> -metadata icc -mt` |
-| WebP、`lossless_png` の PNG | `cwebp -lossless -metadata icc -mt` |
+| WebP、JPEG | `cwebp -q <quality> -metadata icc -mt` |
+| WebP、PNG（既定） | `cwebp -lossless -metadata icc -mt` |
+| WebP、`lossless_png = false` の PNG | `cwebp -q <quality> -metadata icc -mt` |
 | WebP、GIF | `gif2webp -mt` |
 | AVIF `balanced` | `avifenc -q Q -s 6 --yuv 444 --cicp 1/1/1 --autotiling -a tune=ssimulacra2` |
 | AVIF `compact` | `avifenc -q Q -s 0 -d 10 --yuv 444 --cicp 1/1/1 --autotiling -a tune=ssimulacra2` |

@@ -51,8 +51,8 @@ PHP 版の `.htaccess`）はファイルの有無で選ぶので大きさを比�
 
 ```toml
 [webp]
-quality = 80          # cwebp -q。JPEG と PNG
-lossless_png = false  # true にすると正確だが大きい
+quality = 80          # cwebp -q。JPEG（lossless_png = false なら PNG も）
+lossless_png = true   # PNG は画素がそのまま。false にすると非可逆で、写真に近い PNG では小さい
 
 [avif]
 preset = "balanced"   # balanced | compact | fast

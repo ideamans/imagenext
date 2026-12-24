@@ -253,8 +253,8 @@ imagenext-batch run --config /var/lib/imagenext/var-www-html/state/effective.tom
 | `extensions` | `["jpg", "jpeg", "png", "gif"]` | 入力の拡張子。大文字小文字を区別しません。`jpe`・`jfif` も指定できます。モジュールは、この拡張子のリクエストだけを扱います。 |
 | `exclude` | `[]` | 変換しない `root` からの相対パスのグロブ。例: `"uploads/raw/**"`（[一部の画像を元のまま配信する](#keep-as-is)）。大文字と小文字を Linux と FreeBSD では区別し、Windows と macOS では区別しません（ファイルシステムと同じ） |
 | `icc` | `"keep"` | `keep` は RGB の ICC プロファイルを埋め込み、`convert-to-srgb` は sRGB の画素に変換します。 |
-| `webp` → `quality` | `80` | JPEG と PNG の `cwebp -q`。GIF は常に可逆です。 |
-| `webp` → `lossless_png` | `false` | PNG を可逆で符号化します。 |
+| `webp` → `quality` | `80` | JPEG と、`lossless_png = false` のときの PNG の `cwebp -q`。GIF は常に可逆です。 |
+| `webp` → `lossless_png` | `true` | PNG を可逆で符号化します（`cwebp -lossless`）。`false` にすると `quality` で非可逆に符号化し、写真に近い PNG では小さくなります。 |
 | `avif` → `preset` | `"balanced"` | `balanced`・`compact`（最も遅く、最も小さい）・`fast`。 |
 | `avif` → `quality` | `60` | `avifenc -q`。 |
 | `avif` → `threads` | `0` | 1枚あたりの AVIF エンコーダのスレッド数。`0` はプリセットの既定値。 |

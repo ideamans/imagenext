@@ -13,7 +13,7 @@ are decoded in memory-safe Rust (zune-jpeg, png, gif); the C encoders only recei
 | Input | WebP | AVIF |
 |---|---|---|
 | JPEG (baseline, progressive, gray, CMYK / YCCK) | lossy | ✓ |
-| PNG (1-16 bit, gray, palette, alpha, Adam7) | lossy, or lossless with `lossless_png` | ✓ (16-bit becomes 12-bit AVIF) |
+| PNG (1-16 bit, gray, palette, alpha, Adam7) | lossless, or lossy with `lossless_png = false` | ✓ (16-bit becomes 12-bit AVIF) |
 | GIF (still or animated) | lossless, animated | unsupported (served as is) |
 | APNG | unsupported | unsupported |
 
@@ -23,8 +23,9 @@ The settings are those of the reference tools, using the use cases proven in mod
 
 | Setting | Equivalent |
 |---|---|
-| WebP, JPEG / PNG | `cwebp -q <quality> -metadata icc -mt` |
-| WebP, PNG with `lossless_png` | `cwebp -lossless -metadata icc -mt` |
+| WebP, JPEG | `cwebp -q <quality> -metadata icc -mt` |
+| WebP, PNG (the default) | `cwebp -lossless -metadata icc -mt` |
+| WebP, PNG with `lossless_png = false` | `cwebp -q <quality> -metadata icc -mt` |
 | WebP, GIF | `gif2webp -mt` |
 | AVIF `balanced` | `avifenc -q Q -s 6 --yuv 444 --cicp 1/1/1 --autotiling -a tune=ssimulacra2` |
 | AVIF `compact` | `avifenc -q Q -s 0 -d 10 --yuv 444 --cicp 1/1/1 --autotiling -a tune=ssimulacra2` |

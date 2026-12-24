@@ -36,4 +36,6 @@ difference of at least -0.3 and a total size ratio of at most 1.01.
 ## Choosing a quality
 
 The defaults (WebP 80, AVIF 60) give visually transparent results for photos at a fraction of the size.
-Graphics with sharp edges and text often look better with `lossless_png = true` or a higher quality.
+PNG is encoded losslessly by default: screenshots, diagrams and text keep every pixel. A PNG that holds a photo can
+come out larger than the original losslessly and then stays as it is (`min_saving`); `lossless_png = false` encodes
+PNG lossy with `quality` instead.

@@ -8,6 +8,12 @@ Security fixes are marked **Security**. Each entry names the packages it changes
 
 ## Unreleased
 
+- All packages: PNG is encoded to WebP losslessly by default (`webp.lossless_png = true`, `cwebp -lossless`);
+  `lossless_png = false` keeps the lossy encoding. JPEG, GIF and AVIF are unchanged. The default is a conversion
+  setting, so caches built by an earlier version are stale: imagenext-watch, imagenext-server, PHP and the modules'
+  converter reset and convert again by themselves; with imagenext-batch run `reset` and then `run`. Sites that set
+  `lossless_png` keep their cache (#13).
+
 ## 2026-12-24: 1.0.2
 
 Every package is released at 1.0.2. imagenext-watch and imagenext-server are rebuilt without a change of their own;
