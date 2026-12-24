@@ -446,7 +446,7 @@ fn run(cli: &Cli, out: &Out) -> Result<i32, Failure> {
             // imagenext-php starts `convert --stdin` after a response: when a deploy rewrote this original
             // without changing it, re-stamp the whole site now (as the modules' converter does), not one
             // request at a time.
-            if *stdin && w.restamped() > 0 {
+            if *stdin && w.met_rewritten() {
                 if let Err(e) = w.restamp_sweep() {
                     log.emit(Event::error(e.event().unwrap_or(events::FS_ERROR)).err(&e));
                 }

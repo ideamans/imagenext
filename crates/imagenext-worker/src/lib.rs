@@ -251,6 +251,7 @@ pub struct Worker {
     state_perms: Perms,
     settings: SettingsState,
     restamped: AtomicU64,
+    rewritten: AtomicU64,
 }
 
 impl Worker {
@@ -344,6 +345,7 @@ impl Worker {
             state_perms,
             settings: state,
             restamped: AtomicU64::new(0),
+            rewritten: AtomicU64::new(0),
         })
     }
 
@@ -428,6 +430,9 @@ impl Worker {
             if self.is_fresh(rel, &before) {
                 self.fix_permissions(rel);
                 return Ok(Converted::Fresh);
+            }
+            if slots::looks_rewritten(&self.config, rel, &before) {
+                self.rewritten.fetch_add(1, Ordering::Relaxed);
             }
             if self.restamp_if_unchanged(rel, &source, &before)? {
                 self.fix_permissions(rel);
@@ -669,6 +674,15 @@ impl Worker {
     /// (a deploy rewrote them without changing them).
     pub fn restamped(&self) -> u64 {
         self.restamped.load(Ordering::Relaxed)
+    }
+
+    /// Whether `convert_now` met an original whose variants or marks carry
+    /// another time (re-stamped or not: its own record may lack the digest,
+    /// e.g. when the records could not be opened as it was converted, while
+    /// the rest of the site can still be re-stamped). Callers then run
+    /// [`Worker::restamp_sweep`].
+    pub fn met_rewritten(&self) -> bool {
+        self.restamped() > 0 || self.rewritten.load(Ordering::Relaxed) > 0
     }
 
     /// Re-stamps every original whose only change is its time, under
