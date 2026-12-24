@@ -74,6 +74,18 @@ Not for several servers sharing a cache: image/next targets one server.
 | `imagenext-server` | Linux, FreeBSD, Windows; macOS (arm64) for testing, in the foreground |
 | In front | nginx, Apache, or a CDN that varies on `Accept` ([CDNs and Vary](../guide/cdn)) |
 
+## Install
+
+After adding the pkg.imagenext.net repository once ([Installation](../guide/install)):
+
+```sh
+sudo apt install imagenext-server    # Debian / Ubuntu
+sudo dnf install imagenext-server    # RHEL-compatible
+pkg install imagenext-server         # FreeBSD
+```
+
+Windows uses the install script. Putting it behind nginx or Apache: [Getting started](./get-started).
+
 ## The flow in detail
 
 The daemon checks the original against its variant (or record) on every request and converts in the background.

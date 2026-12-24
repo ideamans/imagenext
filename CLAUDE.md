@@ -234,6 +234,10 @@ VitePress 2 + vitepress-daisyui-theme, English (`/en/`) canonical, Japanese (`/j
   the wrapper's `data-work` picks one). `cd docs && bun scripts/animations.mjs [work]` writes the wrappers and the
   still into `docs/public/figures/<lang>/<work>/<scene>-01.webp` (commit them). Text at least 22 px; no numbers that
   were not measured; image/next parts get the thick blue border. Icons are Streamline (CC BY 4.0): keep the credit line.
+- **Each form's overview has an *Install* section** after *Requirements*: that form's package commands (copied from
+  its *Getting started*; PHP: the zip) and a link to *Getting started*, so a reader landing on the overview has a
+  command to copy and a next page. *Choosing a form* opens with a tip to try `imagenext-batch` (install script +
+  `run --root`). Keep the commands equal to *Getting started* when either changes.
 - **Other diagrams are D2**, written inline as ```d2 fences (the rest of the info string is the alt text).
   `plugins/d2.ts` renders a light and a dark SVG with the d2 CLI (TALA layout, d2 >= 0.9) into
   `docs/public/diagrams/d2/<hash>-{light,dark}.svg`; commit them, so building needs d2 only when a diagram

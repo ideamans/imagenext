@@ -55,6 +55,18 @@ AVIF versions work the same way ([Conversion policies](../guide/policies)). This
 | Package | `mod_imagenext` / `libapache2-mod-imagenext` / FreeBSD `ap24-mod_imagenext` (includes the converter); not for macOS or Windows |
 | Permissions | the Apache user owns the cache and state directories (the master process creates them at start-up) |
 
+## Install
+
+After adding the pkg.imagenext.net repository once ([Installation](../guide/install)):
+
+```sh
+sudo dnf install mod_imagenext              # RHEL-compatible
+sudo apt install libapache2-mod-imagenext   # Debian / Ubuntu
+pkg install ap24-mod_imagenext              # FreeBSD
+```
+
+The package loads the module; you enable it in a virtual host with `ImageNext On`: [Getting started](./get-started).
+
 ## The flow in detail
 
 The module checks the original against its variant (or record) on every request. Without a variant it sends the original

@@ -53,6 +53,17 @@ AVIF 版も同じ仕組みで作れます（[変換の方針](../guide/policies)
 | パッケージ | `nginx-module-imagenext` / `libnginx-mod-http-imagenext`。ディストリの nginx の版に合わせて作る（変換プログラムを同梱）。FreeBSD は nginx の版ごとのアーカイブ（[インストール](../guide/install#パッケージの一覧)）。macOS・Windows 用はない |
 | 権限 | nginx のユーザーがキャッシュと状態のディレクトリを所有すること（起動時にマスタープロセスが作ります） |
 
+## 導入
+
+pkg.imagenext.net のリポジトリを一度登録してから（[インストール](../guide/install)）、次のように導入します。
+
+```sh
+sudo dnf install nginx-module-imagenext        # RHEL 互換
+sudo apt install libnginx-mod-http-imagenext   # Debian / Ubuntu
+```
+
+モジュールの読み込みはパッケージが設定します。`server` に `imagenext { }` ブロックを書いて有効にします。FreeBSD では nginx の版ごとのアーカイブを使います。どちらも手順は [はじめかた](./get-started) にあります。
+
 ## 詳しい流れ
 
 リクエストのたびにオリジナルを次世代版（か記録）と照合します。次世代版がなければオリジナルを返し、
