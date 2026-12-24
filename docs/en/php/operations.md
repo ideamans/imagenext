@@ -24,6 +24,9 @@ description: "Background conversion, cron alternatives, disk space, deploys, log
   and rebuilds the cache in the background by itself; `?status` shows the progress
   ([Changing settings](./configuration#changing-settings)). With `'background' => 'off'`, click *Convert now*.
 - An image that could not be converted right away (every slot busy) is converted on a later request.
+- **After a deploy** that rewrote the images without changing them (a checkout, `rsync -a`), the first request for
+  one of them starts the converter even when every slot is busy: it re-stamps that image and every other image the
+  deploy rewrote in one pass, without converting (`restamp.sweep` in the log; [deploys](../reference/records#deploys)).
 - Before it starts the converter, `imagenext.php` checks the free space on the file system of `cache/`. Below
   `min_free` (default `'1GB'`, a [size](../reference/configuration#sizes)) it starts nothing, serves originals and
   logs `disk.low`; `disk.ok` when space is back.

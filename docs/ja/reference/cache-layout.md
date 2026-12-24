@@ -24,6 +24,7 @@ description: 次世代版・印・記録・ロック・ログの置き場所と�
 <state_dir>/records/lock.mdb               LMDB の読み取り側の表
 <state_dir>/worker.lock                    imagenext-batch run か imagenext-watch が作業している間、保持する
 <state_dir>/slots/<n>.lock                 変換中の1件ごとに1つ（最大 `jobs`）
+<state_dir>/restamp.lock                   デプロイのあと、変換プログラムがサイト全体の時刻を合わせている間、保持する（モジュール、PHP）
 <state_dir>/log/imagenext.log              PHP のログ（ほかの形態は別の場所に出す）
 ```
 

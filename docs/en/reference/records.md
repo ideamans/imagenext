@@ -32,6 +32,14 @@ time and the record follows (`convert.unchanged` in the debug log); nothing is c
 once: about 2 seconds for 7,800 images (520 MB) on a small server, against hours of conversion. Originals whose
 contents changed, records written before `digest` existed, and sites with `records = "off"` are converted as before.
 
+The forms that convert on request (the Apache and nginx modules, PHP) notice a deploy on the first request for a
+rewritten image: that request gets the original, and the converter started after the response re-stamps that image
+and then **every other original a deploy rewrote**, in one pass (`restamp.sweep` in the log, under
+`<state_dir>/restamp.lock`). Re-stamping takes no conversion slot, so the images of a page that arrive together do
+not wait for one another, and a few seconds after the first request the whole site is served as before. Originals
+whose contents changed are converted on their own requests, as usual. `imagenext-batch run` and `imagenext-watch`
+go through every original themselves; the web server in local mode re-stamps each image on its own request.
+
 ## Outcomes
 
 | Outcome | On disk | Served |

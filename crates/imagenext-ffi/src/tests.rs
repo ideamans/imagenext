@@ -695,6 +695,42 @@ fn busy_slots_and_low_disk_start_nothing() {
 }
 
 #[test]
+fn busy_slots_still_start_the_converter_after_a_deploy_rewrote_the_original() {
+    let dir = tempfile::tempdir().unwrap();
+    let (s, orig) = fixture(dir.path(), &[("debug_header", "on")]);
+    variant(dir.path(), &orig, "webp", 10);
+    // The deploy: the same file, another time.
+    let later = fs::metadata(&orig).unwrap().modified().unwrap() + std::time::Duration::from_secs(3600);
+    fs::File::options()
+        .write(true)
+        .open(&orig)
+        .unwrap()
+        .set_modified(later)
+        .unwrap();
+    let cfg = unsafe { (*s.0).cfg.clone() };
+    let perms = imagenext_core::perms::Perms::state(&cfg).unwrap();
+    let other = RelPath::parse("img/b.jpg").unwrap();
+    let held = slots::acquire(&cfg.state_dir, 1, &other, &perms, SystemTime::now()).unwrap();
+    let d = decide_all(s.0, Some(&file_bytes(&orig)), Some("image/webp"));
+    assert_eq!((d.action, d.convert), (INX_ORIGINAL, 1), "{:?}", d.debug);
+    // A converter re-stamping the site: no more.
+    let restamp = imagenext_core::lock::try_lock(
+        &slots::restamp_lock_path(&cfg.state_dir),
+        None,
+        &perms,
+        SystemTime::now(),
+    )
+    .unwrap();
+    let d = decide_all(s.0, Some(&file_bytes(&orig)), Some("image/webp"));
+    assert_eq!(
+        (d.action, d.convert, d.debug.as_deref()),
+        (INX_ORIGINAL, 0, Some("original; reason=busy"))
+    );
+    drop(restamp);
+    drop(held);
+}
+
+#[test]
 fn prepare_marks_a_foreign_state_directory_unusable() {
     let dir = tempfile::tempdir().unwrap();
     let (s, orig) = fixture(dir.path(), &[]);

@@ -58,6 +58,11 @@ configuration / state.mismatch / cache.layout · 3 another run or imagenext-watc
 - `check` creates nothing: it lists missing directories as "will be created … by the first run as root" (warn).
 - `--quiet` quiets the terminal only; a `[log] file` keeps its level (cron logs stay complete).
 - `rsync --delete` / `git clean -fdx` delete `<root>/imagenext`: exclude it.
+- A deploy that rewrites unchanged images (checkout, `rsync -a`) gives them another mtime. With records, `run`
+  re-stamps them (same size + digest: variants take the new time, nothing is converted); `status` counts them as
+  unconverted until then. Next to a module or PHP, the first request for such an image already re-stamps the whole
+  site (`restamp.sweep` in the web server's / PHP's log, `<state_dir>/restamp.lock`), so a `run` after deploys is
+  optional there. `convert --stdin` (PHP's path) does the same sweep; `convert <paths>` does not.
 - nginx: `gen nginx` (without --split) goes inside `server { }`; with --split the map goes in `http { }`.
   An existing regex location for images matches first: merge `try_files` / `add_header Vary Accept` and the
   `if (!-f $request_filename) { return 404; }` (no variant for a deleted original) into it.

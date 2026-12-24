@@ -62,6 +62,8 @@ pub mod events {
     pub const CONVERT_CHANGED: &str = "convert.changed";
     /// A deploy rewrote the original without changing it: variants re-stamped, not converted.
     pub const CONVERT_UNCHANGED: &str = "convert.unchanged";
+    /// After a deploy: every original whose only change is its time re-stamped at once (a converter, no slot).
+    pub const RESTAMP_SWEEP: &str = "restamp.sweep";
     pub const CONVERT_SPAWN_FAILED: &str = "convert.spawn_failed";
     pub const CONVERT_BUSY: &str = "convert.busy";
     pub const RUN_START: &str = "run.start";

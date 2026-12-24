@@ -1,0 +1,60 @@
+id = "deploy-restamp"
+title = "A deploy rewrites every original without changing it: the first request re-stamps the whole site (restamp.sweep), the other images are served as variants on their first request"
+# Re-stamping needs the records (the digest of the original). Watch and batch go through every original themselves.
+only = ["dynamic", "records"]
+skip = { server = "the server's worker threads re-stamp per image on request (convert_now), with no sweep" }
+settings = { jobs = 1 }
+site = [
+  { path = "img/c1.jpg", fixture = "photo.jpg" },
+  { path = "img/c2.jpg", fixture = "photo2.jpg" },
+  { path = "img/c3.png", fixture = "photo.png" },
+  { path = "img/c4.gif", fixture = "anim.gif" },
+  { path = "img/c5.jpg", fixture = "photo.jpg" },
+  { path = "img/c6.jpg", fixture = "photo2.jpg" },
+]
+
+[[step]]
+settle = ["img/c1.jpg", "img/c2.jpg", "img/c3.png", "img/c4.gif", "img/c5.jpg", "img/c6.jpg"]
+
+[[step]]
+request = { file = "img/c2.jpg", accept = "chrome" }
+expect = { type = "webp", vary = true, cache = "long" }
+
+# The deploy (a checkout, then rsync -a): the same bytes, a new file, another time.
+[[step]]
+put = { path = "img/c1.jpg", fixture = "photo.jpg", mtime = "+3600" }
+[[step]]
+put = { path = "img/c2.jpg", fixture = "photo2.jpg", mtime = "+3600" }
+[[step]]
+put = { path = "img/c3.png", fixture = "photo.png", mtime = "+3600" }
+[[step]]
+put = { path = "img/c4.gif", fixture = "anim.gif", mtime = "+3600" }
+[[step]]
+put = { path = "img/c5.jpg", fixture = "photo.jpg", mtime = "+3600" }
+[[step]]
+put = { path = "img/c6.jpg", fixture = "photo2.jpg", mtime = "+3600" }
+
+# The first request after the deploy gets the original and starts the converter, which re-stamps the site.
+[[step]]
+request = { file = "img/c1.jpg", accept = "chrome" }
+expect = { type = "original", vary = true, cache = "short" }
+
+[[step]]
+wait_log = "restamp.sweep"
+
+# Never requested since the deploy, yet current: the sweep re-stamped them.
+[[step]]
+request = { file = "img/c2.jpg", accept = "chrome" }
+expect = { type = "webp", vary = true, cache = "long" }
+[[step]]
+request = { file = "img/c3.png", accept = "chrome" }
+expect = { type = "webp", vary = true, cache = "long" }
+[[step]]
+request = { file = "img/c6.jpg", accept = "chrome" }
+expect = { type = "webp", vary = true, cache = "long" }
+[[step]]
+request = { file = "img/c1.jpg", accept = "chrome" }
+expect = { type = "webp", vary = true, cache = "long" }
+
+[[step]]
+files = { no_temp = ["cache:"] }

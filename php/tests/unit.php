@@ -497,6 +497,26 @@ group('slots and disk', function () {
     eq('only the first `jobs` slots count', 'converting', inx_slots_busy($s, 'img/a.jpg'));
     eq('jobs 1: busy', 'busy', inx_slots_busy($s, 'img/b.jpg'));
 
+    // Issue #4: a deploy rewrote img/b.jpg without changing it; its variant keeps the old time.
+    $b = $s['root'] . '/img/b.jpg';
+    $wv = $s['cache_dir'] . '/img/b.jpg.' . $s['formats'][0];
+    put($b, 'jpeg', 1700000000);
+    eq('never converted: wait for a slot', false, inx_worth_starting_when_busy($s, 'img/b.jpg'));
+    foreach ($s['formats'] as $f) {
+        put($s['cache_dir'] . "/img/b.jpg.$f", 'v', 1700000000);
+    }
+    eq('current variants: nothing to do', false, inx_worth_starting_when_busy($s, 'img/b.jpg'));
+    touch($b, 1800000000);
+    eq('rewritten by a deploy: start it although busy', true, inx_worth_starting_when_busy($s, 'img/b.jpg'));
+    put($s['state_dir'] . '/restamp.lock', "pid=1\n", 1800000000 - 10);
+    eq('... unless the site is being re-stamped', false, inx_worth_starting_when_busy($s, 'img/b.jpg'));
+    $GLOBALS['inx_now'] = 1800000000 + INX_STALE_AFTER;
+    eq('... a lock not refreshed for 5 minutes does not count', true, inx_worth_starting_when_busy($s, 'img/b.jpg'));
+    $GLOBALS['inx_now'] = 1800000000;
+    unlink($s['state_dir'] . '/restamp.lock');
+    unlink($wv);
+    unset($wv);
+
     eq('min_free 0: always ok', true, inx_disk_ok($s));
     $s['min_free'] = PHP_INT_MAX;
     eq('below min_free: not ok', false, inx_disk_ok($s));

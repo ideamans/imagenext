@@ -19,7 +19,7 @@
 //! when the store is available; a failed record write undoes nothing.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -250,6 +250,7 @@ pub struct Worker {
     cache_perms: Perms,
     state_perms: Perms,
     settings: SettingsState,
+    restamped: AtomicU64,
 }
 
 impl Worker {
@@ -342,6 +343,7 @@ impl Worker {
             cache_perms,
             state_perms,
             settings: state,
+            restamped: AtomicU64::new(0),
         })
     }
 
@@ -413,9 +415,23 @@ impl Worker {
     /// Converts one original after a response: checks free space, takes one
     /// of the `jobs` slots, or does nothing when they are busy or this
     /// original is already being converted.
+    ///
+    /// An original that a deploy only rewrote (same contents, another time) is
+    /// re-stamped first, without a slot: hashing it costs a read, not a
+    /// conversion, and a page's worth of images must not wait for one slot each.
     pub fn convert_now(&self, rel: &RelPath) -> Result<Converted> {
         if !self.scope.contains(rel) {
             return Ok(Converted::OutOfScope);
+        }
+        let source = rel.source_path(&self.config.root);
+        if let Some(before) = FileStat::of(&source) {
+            if self.is_fresh(rel, &before) {
+                return Ok(Converted::Fresh);
+            }
+            if self.restamp_if_unchanged(rel, &source, &before)? {
+                self.fix_permissions(rel);
+                return Ok(Converted::Fresh);
+            }
         }
         if !self.disk.check(&self.log) {
             return Ok(Converted::DiskLow);
@@ -644,7 +660,64 @@ impl Worker {
             self.log.emit(Event::error(events::STORE_ERROR).err(&e));
         }
         self.log.emit(Event::debug(events::CONVERT_UNCHANGED).path(rel));
+        self.restamped.fetch_add(1, Ordering::Relaxed);
         Ok(true)
+    }
+
+    /// How many originals this worker re-stamped instead of converting
+    /// (a deploy rewrote them without changing them).
+    pub fn restamped(&self) -> u64 {
+        self.restamped.load(Ordering::Relaxed)
+    }
+
+    /// Re-stamps every original whose only change is its time, under
+    /// `<state_dir>/restamp.lock`, converting nothing. For the converters the
+    /// request-driven forms start (modules, PHP): once one of them finds an
+    /// original that a deploy rewrote, the deploy has most likely rewritten them
+    /// all, and fixing them one request at a time would serve originals for
+    /// hours. `None` when another process holds the lock. Logs `restamp.sweep`.
+    pub fn restamp_sweep(&self) -> Result<Option<u64>> {
+        create_dir_all(&self.config.state_dir, &self.state_perms)?;
+        let path = slots::restamp_lock_path(&self.config.state_dir);
+        let _lock = match lock::try_lock(&path, None, &self.state_perms, SystemTime::now())? {
+            TryLock::Acquired(l) => {
+                if let Some((h, why)) = l.took_over() {
+                    log_stale(&self.log, &path, h, why);
+                }
+                l
+            }
+            TryLock::Held(_) => return Ok(None),
+        };
+        let started = Instant::now();
+        let mut restamped = 0u64;
+        let mut stale = 0u64;
+        for rel in self.originals() {
+            let source = rel.source_path(&self.config.root);
+            let Some(now) = FileStat::of(&source) else { continue };
+            if self.is_fresh(&rel, &now) {
+                continue;
+            }
+            match self.restamp_if_unchanged(&rel, &source, &now) {
+                Ok(true) => {
+                    self.fix_permissions(&rel);
+                    restamped += 1;
+                }
+                Ok(false) => stale += 1,
+                // Logged by restamp_if_unchanged; the next request or run tries again.
+                Err(_) => stale += 1,
+            }
+        }
+        let ms = started.elapsed().as_millis() as u64;
+        self.log.emit(
+            Event::info(events::RESTAMP_SWEEP)
+                .field("restamped", restamped)
+                .field("unconverted", stale)
+                .field("ms", ms)
+                .text(format!(
+                    "re-stamped {restamped} originals a deploy rewrote without changing; {stale} need a conversion ({ms} ms)"
+                )),
+        );
+        Ok(Some(restamped))
     }
 
     /// With `policy = "smallest"` and both formats adopted, turns the AVIF

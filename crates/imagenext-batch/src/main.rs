@@ -11,8 +11,8 @@ use std::time::Instant;
 use clap::{Parser, Subcommand};
 use imagenext_cli::load::{self, Failure, Loaded, RootArgs};
 use imagenext_cli::{check, explain, fmt, gen, lastrun, reset, status, system, token, version, Out, Program};
-use imagenext_core::log::{LogLevel, Sink};
-use imagenext_core::{exit, perms, prepare, Config, Error, Logger, Platform, RelPath};
+use imagenext_core::log::{events, LogLevel, Sink};
+use imagenext_core::{exit, perms, prepare, Config, Error, Event, Logger, Platform, RelPath};
 use imagenext_worker::{Converted, RunOptions, Worker};
 use serde_json::json;
 
@@ -442,6 +442,14 @@ fn run(cli: &Cli, out: &Out) -> Result<i32, Failure> {
                 };
                 results.push(json!({"path": rel.as_str(), "result": word, "detail": detail}));
                 out.line(format!("{}: {detail}", rel.as_str()));
+            }
+            // imagenext-php starts `convert --stdin` after a response: when a deploy rewrote this original
+            // without changing it, re-stamp the whole site now (as the modules' converter does), not one
+            // request at a time.
+            if *stdin && w.restamped() > 0 {
+                if let Err(e) = w.restamp_sweep() {
+                    log.emit(Event::error(e.event().unwrap_or(events::FS_ERROR)).err(&e));
+                }
             }
             log.flush(true);
             drop(w);

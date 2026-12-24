@@ -12,6 +12,10 @@ description: "Running ngx_imagenext: the bundled converter, disk space, permissi
   exits. At most `jobs` run at the same time and an image is normally not converted twice at once ([locks](../reference/cache-layout#locks)); when every
   slot is busy nothing is started, and a later request for the image tries again. A slot whose converter died is
   taken over once it has not been refreshed for 5 minutes, or at once when its process is gone.
+- **After a deploy** that rewrote the images without changing them (a checkout, `rsync -a`), the first request for
+  one of them starts the converter even when every slot is busy: it re-stamps that image and every other image the
+  deploy rewrote in one pass, without converting and without a slot (`restamp.sweep` in the log;
+  [deploys](../reference/records#deploys)). The site is served as before within seconds.
 - The converter reads the server's settings from `<state_dir>/effective.toml`, which the module writes at start-up, on every reload and, when the
   settings changed, before starting the converter.
 - The converter is a separate process, started with `fork` + `exec` and detached: restarting or reloading

@@ -16,7 +16,7 @@ use ngx::ffi::*;
 use ngx::ngx_log_error;
 
 use crate::conf::{MainConf, Server};
-use crate::logic::{error_log_line, probe_slots, Probe, Recent};
+use crate::logic::{error_log_line, probe_slots, start_when_busy, Probe, Recent};
 use crate::module::module;
 use crate::spawn;
 
@@ -263,7 +263,8 @@ impl Runtime {
     }
 
     /// After a response: start the converter for `file` unless it is running for it, every slot
-    /// is busy, or it was started for it a moment ago.
+    /// is busy (unless a deploy only rewrote it: [`start_when_busy`]), or it was started for it a
+    /// moment ago.
     pub fn start_conversion(&mut self, file: &[u8], rel: &[u8]) {
         let now = Instant::now();
         if now >= self.next_flush {
@@ -285,8 +286,11 @@ impl Runtime {
             Probe::Free => {}
             Probe::AlreadyConverting => return,
             Probe::Busy => {
-                self.log.emit(Event::debug(events::CONVERT_BUSY).path(&rel_s));
-                return;
+                let file_path = Path::new(OsStr::from_bytes(file));
+                if !start_when_busy(self.config, &rel_s, file_path, SystemTime::now()) {
+                    self.log.emit(Event::debug(events::CONVERT_BUSY).path(&rel_s));
+                    return;
+                }
             }
         }
         // The file is written at start-up and reload; a reset or a deleted state directory

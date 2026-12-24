@@ -602,7 +602,9 @@ impl inx_site {
 
     /// Why no converter should start for `rel` now (all slots taken, or this
     /// image is being converted). The converter would find the same; checking
-    /// here saves a fork per request while a site converts.
+    /// here saves a fork per request while a site converts. Busy slots do not
+    /// stop an original that a deploy only rewrote
+    /// ([`slots::worth_starting_when_busy`]).
     fn slots_taken(&self, rel: &RelPath) -> Option<&'static str> {
         let dir = slots::slots_dir(&self.cfg.state_dir);
         let now = SystemTime::now();
@@ -619,7 +621,14 @@ impl inx_site {
                 }
             }
         }
-        (held >= jobs).then_some("busy")
+        if held < jobs {
+            return None;
+        }
+        // A deploy that rewrote the original without changing it: the converter re-stamps it (and the
+        // site) without a slot, so start it anyway.
+        let rewritten = FileStat::of(&rel.source_path(&self.cfg.root))
+            .is_some_and(|o| slots::worth_starting_when_busy(&self.cfg, rel, &o, now));
+        (!rewritten).then_some("busy")
     }
 }
 
