@@ -676,3 +676,29 @@ fn a_rewritten_original_is_restamped_without_a_slot_and_the_site_with_it() {
     drop(held);
     assert!(matches!(w.convert_now(&rel("img/c.jpg")).unwrap(), Converted::Done(_)));
 }
+
+/// The requested original cannot be re-stamped (its record lacks the digest: the records could not be opened when it
+/// was converted) but the rest of the site can: `met_rewritten` still asks for the sweep (#4, seen on CI).
+#[test]
+fn a_rewritten_original_without_a_digest_still_leads_to_the_sweep() {
+    let s = site("");
+    let fake = Fake::sizes(400, 300);
+    let w = worker(&s, &fake);
+    for p in ["img/a.jpg", "img/b.jpg"] {
+        s.write(p, 1000);
+        w.convert(&rel(p)).unwrap();
+    }
+    let meta = w.meta().unwrap();
+    let mut r = meta.get(&rel("img/a.jpg")).unwrap().unwrap();
+    r.digest = None;
+    meta.put(&rel("img/a.jpg"), &r).unwrap();
+    assert!(!w.met_rewritten());
+    for p in ["img/a.jpg", "img/b.jpg"] {
+        s.write_at(p, 1000, 1_800_000_000);
+    }
+    assert!(matches!(w.convert_now(&rel("img/a.jpg")).unwrap(), Converted::Done(_)));
+    assert_eq!(w.restamped(), 0);
+    assert!(w.met_rewritten(), "a.jpg had variants with another time");
+    assert_eq!(w.restamp_sweep().unwrap(), Some(1), "b.jpg");
+    assert_eq!(fake.calls(), 3, "only a.jpg was converted again");
+}

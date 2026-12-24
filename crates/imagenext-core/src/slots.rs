@@ -41,9 +41,14 @@ pub fn restamp_running(state_dir: &Path, now: SystemTime) -> bool {
 /// and with `records = "off"` (no digest to compare).
 pub fn worth_starting_when_busy(config: &Config, rel: &RelPath, original: &FileStat, now: SystemTime) -> bool {
     // Re-stamping needs the digest in the records: without them the converter could only convert.
-    if config.records == crate::Records::Off {
-        return false;
-    }
+    config.records != crate::Records::Off
+        && looks_rewritten(config, rel, original)
+        && !restamp_running(&config.state_dir, now)
+}
+
+/// Each wanted format of `rel` has a variant or mark, and one of them carries another time than `original`: what a
+/// deploy that rewrote the file leaves (or a replacement of the image). Files only, at most two `stat`s per format.
+pub fn looks_rewritten(config: &Config, rel: &RelPath, original: &FileStat) -> bool {
     let cache = &config.cache_dir;
     let mut differs = false;
     for &f in config.wanted_formats() {
@@ -55,7 +60,7 @@ pub fn worth_starting_when_busy(config: &Config, rel: &RelPath, original: &FileS
             None => return false,
         }
     }
-    differs && !restamp_running(&config.state_dir, now)
+    differs
 }
 
 /// The result of [`acquire`].
