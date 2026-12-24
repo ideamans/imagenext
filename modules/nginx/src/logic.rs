@@ -11,7 +11,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use imagenext_core::config::{kind_of, Kind};
 use imagenext_core::log::LogFormat;
-use imagenext_core::{lock, slots, CacheClass, Config, Error, Format, Input};
+use imagenext_core::{lock, slots, CacheClass, Config, Error, FileStat, Format, Input, RelPath};
 
 // ---------------------------------------------------------------------------
 // Requests
@@ -188,6 +188,16 @@ pub fn probe_slots(state_dir: &Path, jobs: usize, rel: &str, now: SystemTime) ->
     } else {
         Probe::Free
     }
+}
+
+/// With every slot busy, whether to start the converter anyway: the original looks like one a deploy rewrote
+/// without changing (its variants carry another time), and no re-stamp of the site runs. The converter re-stamps
+/// it and the site without a slot (`restamp.sweep`), or gives up when it needs a real conversion.
+pub fn start_when_busy(config: &Config, rel: &str, file: &Path, now: SystemTime) -> bool {
+    let (Ok(rel), Some(original)) = (RelPath::parse(rel), FileStat::of(file)) else {
+        return false;
+    };
+    slots::worth_starting_when_busy(config, &rel, &original, now)
 }
 
 /// A converter started for the same original is not started again within this time: it takes a

@@ -59,6 +59,7 @@ and bidirectional overrides are written escaped (`\n`, `\r`, `\t`, `\u{1b}`, `\u
 | `convert.retry` | debug | a variant could not be replaced (Windows: IIS or antivirus holds it open); retried a few times over a few seconds, then `convert.failed` and left for the next request or inventory |
 | `convert.changed` | info | the original changed during conversion; nothing recorded |
 | `convert.unchanged` | debug | a deploy rewrote the original with the same contents: variants re-stamped, not converted ([records](./records#deploys)) |
+| `restamp.sweep` | info | the modules' converter or PHP's found an original a deploy rewrote and re-stamped every other one in one pass (`restamped`, `unconverted`: those that need a conversion, `ms`) |
 | `run.start`, `run.summary` | info | an `imagenext-batch run` or an `imagenext-watch` inventory began / ended (counts, bytes, duration, `incomplete`; `trigger`: `run`, `start`, `schedule`, `overflow`, `burst`) |
 | `prune` | info | records and variants of a removed original were deleted |
 | `config.stale` | warn | the cache was built with other conversion settings (logged at start; `imagenext-watch`, the modules' converter and PHP then reset the cache; PHP also logs here why a check failed, retried every 5 minutes) |

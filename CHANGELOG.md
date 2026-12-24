@@ -8,6 +8,11 @@ Security fixes are marked **Security**. Each entry names the packages it release
 
 ## Unreleased
 
+- Apache module, nginx module, PHP: after a deploy that rewrote the images without changing them (a checkout,
+  `rsync -a`), the first request for one of them re-stamps every rewritten image in one pass (`restamp.sweep`),
+  without a conversion slot. Before, with `jobs = 1`, the images of a page found the slot busy and about one image
+  per page view was re-stamped, so most requests got originals until the next deploy (#4).
+
 ## 2026-12-21: every package 1.0.1
 
 - Apache module, nginx module: upgrading the package makes the running web server load the new module (Apache with

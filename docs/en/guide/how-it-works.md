@@ -132,7 +132,8 @@ once the response has been sent:
 
 At most `jobs` images are converted at the same time per site, and an image already being converted
 is normally not converted twice. A request that finds every slot busy converts nothing; a later request for the image tries
-again.
+again. An image that a deploy only rewrote (same contents, another time) is an exception: its variants just take the
+new time, which needs no slot ([deploys](../reference/records#deploys)).
 
 The **worker** is the code that converts. It writes variants atomically and records the outcomes. Besides the
 forms above, it runs as `imagenext-watch` (seconds after an original changes) and `imagenext-batch run`, which also remove

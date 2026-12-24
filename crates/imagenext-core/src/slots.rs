@@ -12,11 +12,50 @@ use crate::error::Result;
 use crate::layout::RelPath;
 use crate::lock::{read_holder, stale_reason_on, try_lock_on, Holder, Host, Lock, ThisHost, TryLock};
 use crate::perms::{create_dir_all, Perms};
+use crate::{Config, FileStat};
 
 pub use crate::lock::STALE_AFTER;
 
 pub fn slots_dir(state_dir: &Path) -> PathBuf {
     state_dir.join("slots")
+}
+
+/// `<state_dir>/restamp.lock`: held while a converter re-stamps the whole site after a deploy rewrote the
+/// originals' times (`restamp.sweep`). Re-stamping reads and hashes files; it decodes and encodes nothing, so it
+/// takes no slot.
+pub fn restamp_lock_path(state_dir: &Path) -> PathBuf {
+    state_dir.join("restamp.lock")
+}
+
+/// Whether a re-stamp of the whole site runs now (its lock is held and not stale).
+pub fn restamp_running(state_dir: &Path, now: SystemTime) -> bool {
+    let p = restamp_lock_path(state_dir);
+    read_holder(&p).is_some_and(|h| stale_reason_on(&p, &h, now, &ThisHost).is_none())
+}
+
+/// Whether to start the converter for `rel` although every slot is busy: each wanted format has a variant or
+/// mark, and one of them carries another time than the original. That is what a deploy that rewrote the file
+/// (checkout, `rsync -a`) leaves; the converter then re-stamps without a slot when the contents are the same
+/// (and the whole site with it), and gives up on a real conversion when the slots are still busy. Files only (at
+/// most two `stat`s per format): call it only when the slots are busy. `false` while a re-stamp of the site runs,
+/// and with `records = "off"` (no digest to compare).
+pub fn worth_starting_when_busy(config: &Config, rel: &RelPath, original: &FileStat, now: SystemTime) -> bool {
+    // Re-stamping needs the digest in the records: without them the converter could only convert.
+    if config.records == crate::Records::Off {
+        return false;
+    }
+    let cache = &config.cache_dir;
+    let mut differs = false;
+    for &f in config.wanted_formats() {
+        let found = [rel.variant_path(cache, f), rel.mark_path(cache, f)]
+            .iter()
+            .find_map(|p| FileStat::of(p));
+        match found {
+            Some(s) => differs |= !s.same_time(original),
+            None => return false,
+        }
+    }
+    differs && !restamp_running(&config.state_dir, now)
 }
 
 /// The result of [`acquire`].

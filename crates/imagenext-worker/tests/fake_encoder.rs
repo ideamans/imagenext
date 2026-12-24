@@ -612,3 +612,67 @@ fn a_missing_variant_is_not_restamped() {
     assert!(matches!(w.convert(&a).unwrap(), Converted::Done(_)));
     assert!(s.cache("img/a.jpg.webp").is_file());
 }
+
+/// The request-driven forms start one converter per image after the response, and a page's images arrive together:
+/// with `jobs = 1` most of them find the slot busy. A deploy that only rewrote the originals must not wait for a slot
+/// (issue #4): `convert_now` re-stamps first, and `restamp_sweep` re-stamps the whole site at once.
+#[test]
+fn a_rewritten_original_is_restamped_without_a_slot_and_the_site_with_it() {
+    let s = site("");
+    let fake = Fake::sizes(400, 300);
+    let w = worker(&s, &fake);
+    for p in ["img/a.jpg", "img/b.jpg", "img/c.jpg"] {
+        s.write(p, 1000);
+        w.convert(&rel(p)).unwrap();
+    }
+    s.write("img/new.jpg", 1000);
+    assert_eq!(fake.calls(), 3);
+    assert_eq!(w.restamped(), 0);
+    // The deploy: same bytes, another time. c.jpg really changed.
+    for p in ["img/a.jpg", "img/b.jpg"] {
+        s.write_at(p, 1000, 1_800_000_000);
+    }
+    s.replace_at("img/c.jpg", 1000, 1_800_000_000);
+
+    let perms = Perms::state(&s.config).unwrap();
+    let held = slots::acquire(
+        &s.config.state_dir,
+        1,
+        &rel("img/other.jpg"),
+        &perms,
+        std::time::SystemTime::now(),
+    )
+    .unwrap();
+    assert!(matches!(held, Acquired::Slot(_)));
+    assert!(
+        matches!(w.convert_now(&rel("img/a.jpg")).unwrap(), Converted::Fresh),
+        "re-stamped although the slot is busy"
+    );
+    assert_eq!(w.restamped(), 1);
+    assert!(
+        matches!(w.convert_now(&rel("img/c.jpg")).unwrap(), Converted::Busy),
+        "a real conversion still waits for a slot"
+    );
+
+    // Another converter re-stamps the site: this one leaves it.
+    let lock_path = slots::restamp_lock_path(&s.config.state_dir);
+    let other = imagenext_core::lock::try_lock(&lock_path, None, &perms, std::time::SystemTime::now()).unwrap();
+    assert_eq!(w.restamp_sweep().unwrap(), None);
+    drop(other);
+    assert!(!lock_path.exists());
+
+    assert_eq!(
+        w.restamp_sweep().unwrap(),
+        Some(1),
+        "b.jpg; c.jpg changed, new.jpg never converted"
+    );
+    assert!(!lock_path.exists(), "the lock is released");
+    assert_eq!(fake.calls(), 3, "nothing encoded");
+    let b = imagenext_core::FileStat::of(&s.root.join("img/b.jpg")).unwrap();
+    assert!(imagenext_core::FileStat::of(&s.cache("img/b.jpg.webp"))
+        .unwrap()
+        .same_time(&b));
+    assert!(matches!(w.convert_now(&rel("img/b.jpg")).unwrap(), Converted::Fresh));
+    drop(held);
+    assert!(matches!(w.convert_now(&rel("img/c.jpg")).unwrap(), Converted::Done(_)));
+}

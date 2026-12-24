@@ -279,6 +279,11 @@ VitePress 2 + vitepress-daisyui-theme, English (`/en/`) canonical, Japanese (`/j
   SHA-256 of `conversion_hash` + the original's bytes; same size and digest → `restamp_if_unchanged` sets the variants' /
   marks' times to the original's and updates the record (`convert.unchanged`), no conversion. No digest (older records,
   `records = "off"`) or a missing variant converts as before.
+  **A re-stamp never waits for a slot** (#4): `convert_now` re-stamps before `slots::acquire`, the adapters start the
+  converter even when every slot is busy if `slots::worth_starting_when_busy` (a variant / mark with another time, no
+  `restamp.lock` held), and imagenext-convert / `convert --stdin` then run `Worker::restamp_sweep` (the whole site,
+  re-stamps only, under `<state_dir>/restamp.lock`, `restamp.sweep`). Otherwise a page's burst with `jobs = 1` heals one
+  image per view and a site that deploys daily serves originals.
 - **`Action::Variant` must be checked on open**: adapters compare the `fstat` of the opened variant with
   `original` (`decide::variant_is_current`), or call `Decider::verified`. With records the decision does not
   `stat` the variant, so a deleted or stale one is only caught there.

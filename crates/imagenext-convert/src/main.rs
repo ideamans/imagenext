@@ -237,6 +237,13 @@ fn convert_all(cfg: &Config, log: &Logger, paths: &[PathBuf]) -> i32 {
             }
         }
     }
+    // A deploy that rewrote this original most likely rewrote them all: re-stamp the site now rather than one
+    // request at a time (a page's images arrive together and find the slots busy).
+    if w.restamped() > 0 {
+        if let Err(e) = w.restamp_sweep() {
+            log.emit(Event::error(e.event().unwrap_or(events::FS_ERROR)).err(&e));
+        }
+    }
     code
 }
 

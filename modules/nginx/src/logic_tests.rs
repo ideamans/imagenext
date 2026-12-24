@@ -359,3 +359,58 @@ fn servers_sharing_a_state_directory_must_agree() {
     assert_eq!(conflicting_state_dirs(&[&a, &b, &d]), None);
     assert_eq!(conflicting_state_dirs(&[&a, &d, &c]), Some((0, 2)));
 }
+
+#[test]
+fn busy_slots_still_start_the_converter_for_a_rewritten_original() {
+    let t = Tmp::new();
+    let root = t.0.join("root");
+    let cache = t.0.join("cache");
+    std::fs::create_dir_all(root.join("img")).unwrap();
+    std::fs::create_dir_all(cache.join("img")).unwrap();
+    let mut i = Input::default();
+    i.root = Some(root.clone());
+    i.set("cache_dir", &cache.display().to_string()).unwrap();
+    i.set("state_dir", &t.0.join("state").display().to_string()).unwrap();
+    let cfg = Config::from_input(Form::NginxModule, i, &t.0, &Platform::current()).unwrap();
+    let now = SystemTime::now();
+    let original = root.join("img/a.jpg");
+    std::fs::write(&original, b"jpeg").unwrap();
+    let set = |p: &Path, secs: u64| {
+        let f = std::fs::File::options().write(true).open(p).unwrap();
+        f.set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(secs))
+            .unwrap();
+    };
+    set(&original, 1_700_000_000);
+
+    assert!(
+        !start_when_busy(&cfg, "img/a.jpg", &original, now),
+        "never converted: wait for a slot"
+    );
+    let variant = cache.join("img/a.jpg.webp");
+    std::fs::write(&variant, b"webp").unwrap();
+    set(&variant, 1_700_000_000);
+    assert!(
+        !start_when_busy(&cfg, "img/a.jpg", &original, now),
+        "current variant: nothing to do"
+    );
+    // A deploy rewrote the original: another time, the variant is still there.
+    set(&original, 1_800_000_000);
+    assert!(start_when_busy(&cfg, "img/a.jpg", &original, now));
+    // While a converter re-stamps the site, do not start more.
+    let perms = Perms::state(&cfg).unwrap();
+    std::fs::create_dir_all(&cfg.state_dir).unwrap();
+    let held = lock::try_lock(&slots::restamp_lock_path(&cfg.state_dir), None, &perms, now).unwrap();
+    assert!(!start_when_busy(&cfg, "img/a.jpg", &original, now));
+    drop(held);
+    assert!(start_when_busy(&cfg, "img/a.jpg", &original, now));
+    assert!(
+        !start_when_busy(&cfg, "../a.jpg", &original, now),
+        "not a relative path"
+    );
+    let mut off = cfg.clone();
+    off.records = imagenext_core::Records::Off;
+    assert!(
+        !start_when_busy(&off, "img/a.jpg", &original, now),
+        "records off: no digest to compare"
+    );
+}

@@ -1262,6 +1262,11 @@ function inx_start_conversion(array $s, $rel)
     }
     // At most `jobs` conversions at a time (the converter's slots in .state/slots).
     $busy = inx_slots_busy($s, $rel);
+    if ($busy === 'busy' && inx_worth_starting_when_busy($s, $rel)) {
+        // A deploy rewrote the original without changing it: the converter re-stamps it, and the whole site,
+        // without a slot (issue #4). It gives up by itself when a real conversion is needed.
+        $busy = false;
+    }
     if ($busy !== false) {
         if ($busy === 'busy') {
             inx_log($s, 'debug', 'convert.busy', ['path' => $rel]);
@@ -1610,6 +1615,42 @@ function inx_slots_busy(array $s, $rel)
         $taken++;
     }
     return $taken >= $s['jobs'] ? 'busy' : false;
+}
+
+/**
+ * Every slot is busy: start the converter anyway when each wanted format has a variant or mark and one of them carries
+ * another time than the original (what a deploy that rewrote the file leaves), unless a converter is re-stamping the
+ * site now (.state/restamp.lock). As slots.rs worth_starting_when_busy.
+ */
+function inx_worth_starting_when_busy(array $s, $rel)
+{
+    // Re-stamping needs the digest in the records.
+    if (isset($s['user']['records']) && $s['user']['records'] === 'off') {
+        return false;
+    }
+    $st = @stat($s['root'] . '/' . $rel);
+    if ($st === false) {
+        return false;
+    }
+    $differs = false;
+    foreach ($s['formats'] as $f) {
+        $vpath = $s['cache_dir'] . '/' . $rel . '.' . $f;
+        $v = @stat($vpath);
+        if ($v === false) {
+            $v = @stat($vpath . '.none');
+        }
+        if ($v === false) {
+            return false;
+        }
+        if ($v['mtime'] !== $st['mtime']) {
+            $differs = true;
+        }
+    }
+    if (!$differs) {
+        return false;
+    }
+    $m = @filemtime($s['state_dir'] . '/restamp.lock');
+    return $m === false || inx_now() - $m >= INX_STALE_AFTER;
 }
 
 /** min_free: true when conversions may start; logs disk.low / disk.ok on transitions. */

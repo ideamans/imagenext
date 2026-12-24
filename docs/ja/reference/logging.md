@@ -59,6 +59,7 @@ nginx モジュールは入れ子のブロック（`imagenext { }` の中の `lo
 | `convert.retry` | debug | 次世代版を置き換えられなかった（Windows：IIS やウイルス対策ソフトが開いている）。数秒の間に数回やり直し、だめなら `convert.failed` を記録して次のリクエストか棚卸しに任せる |
 | `convert.changed` | info | 変換中にオリジナルが変わった。何も記録していない |
 | `convert.unchanged` | debug | デプロイが同じ内容のオリジナルを書き直した。変換せず次世代版の時刻を合わせた（[記録](./records#deploys)） |
+| `restamp.sweep` | info | モジュールか PHP の変換プログラムが、デプロイで書き直されたオリジナルを見つけ、ほかのすべての時刻を1回で合わせた（`restamped`、変換が要る `unconverted`、`ms`） |
 | `run.start`、`run.summary` | info | `imagenext-batch run` と `imagenext-watch` の棚卸しの開始と終了（件数、バイト数、所要時間、`incomplete`。`trigger`: `run`・`start`・`schedule`・`overflow`・`burst`） |
 | `prune` | info | 消えたオリジナルの記録と次世代版を削除した |
 | `config.stale` | warn | キャッシュが別の変換の設定で作られている（起動時に記録。`imagenext-watch`・モジュールの変換プログラム・PHP はこのあとキャッシュをリセットする。PHP は確認に失敗した理由もここに記録し、5 分ごとに再試行する） |

@@ -23,6 +23,7 @@ the document root, and only where the web server itself serves variants (the bat
 <state_dir>/records/lock.mdb               LMDB reader table
 <state_dir>/worker.lock                    held while imagenext-batch run or imagenext-watch is working
 <state_dir>/slots/<n>.lock                 one per conversion in progress (at most `jobs`)
+<state_dir>/restamp.lock                   held while a converter re-stamps the site after a deploy (modules, PHP)
 <state_dir>/log/imagenext.log              PHP's log (other forms log elsewhere)
 ```
 
