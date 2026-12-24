@@ -254,8 +254,8 @@ Negative values, fractions and unknown units are errors.
 | `extensions` | `["jpg", "jpeg", "png", "gif"]` | Inputs, case-insensitive. Also accepted: `jpe`, `jfif`. The modules handle only requests for these extensions. |
 | `exclude` | `[]` | Globs relative to `root` never converted, e.g. `"uploads/raw/**"` ([keeping images as they are](#keep-as-is)). Case-sensitive on Linux and FreeBSD, not on Windows and macOS (as their file systems). |
 | `icc` | `"keep"` | `keep` embeds RGB ICC profiles; `convert-to-srgb` bakes them into sRGB pixels. |
-| `webp` → `quality` | `80` | `cwebp -q` for JPEG and PNG. GIF is always lossless. |
-| `webp` → `lossless_png` | `false` | Encode PNG losslessly. |
+| `webp` → `quality` | `80` | `cwebp -q` for JPEG, and for PNG with `lossless_png = false`. GIF is always lossless. |
+| `webp` → `lossless_png` | `true` | Encode PNG losslessly (`cwebp -lossless`). `false`: lossy with `quality`, smaller for photo-like PNGs. |
 | `avif` → `preset` | `"balanced"` | `balanced`, `compact` (slowest, smallest) or `fast`. |
 | `avif` → `quality` | `60` | `avifenc -q`. |
 | `avif` → `threads` | `0` | AVIF encoder threads per image; `0` = preset default. |

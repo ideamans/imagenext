@@ -160,8 +160,9 @@ pub enum Serve {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Webp {
-    /// `cwebp -q` for JPEG and PNG. GIF is always lossless.
+    /// `cwebp -q` for JPEG, and for PNG when `lossless_png` is off. GIF is always lossless.
     pub quality: f32,
+    /// PNG as `cwebp -lossless` (the default, #13); `false` encodes it lossy with `quality`.
     pub lossless_png: bool,
 }
 
@@ -1102,7 +1103,7 @@ impl Config {
             icc: input.icc.unwrap_or_default(),
             webp: Webp {
                 quality: webp.quality.unwrap_or(80.0),
-                lossless_png: webp.lossless_png.unwrap_or(false),
+                lossless_png: webp.lossless_png.unwrap_or(true),
             },
             avif: Avif {
                 preset: avif.preset.unwrap_or_default(),

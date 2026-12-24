@@ -10,6 +10,11 @@ Security fixes are marked **Security**. Each entry names the packages it changes
 
 - Documentation: every form's overview has an *Install* section with the commands, *Choosing a form* shows how to
   try `imagenext-batch` with the install script, and the Apache and nginx serving pages point to the modules.
+- All packages: PNG is encoded to WebP losslessly by default (`webp.lossless_png = true`, `cwebp -lossless`);
+  `lossless_png = false` keeps the lossy encoding. JPEG, GIF and AVIF are unchanged. The default is a conversion
+  setting, so caches built by an earlier version are stale: imagenext-watch, imagenext-server, PHP and the modules'
+  converter reset and convert again by themselves; with imagenext-batch run `reset` and then `run`. Sites that set
+  `lossless_png` keep their cache (#13).
 
 ## 2026-12-24: 1.0.2
 

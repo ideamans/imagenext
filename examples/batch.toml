@@ -38,7 +38,7 @@ min_free = "1GB"           # stop converting below this free space ("0" disables
 
 [webp]
 quality = 80
-lossless_png = false
+lossless_png = true        # false: PNG lossy with quality
 
 [avif]
 preset = "balanced"        # balanced | compact | fast

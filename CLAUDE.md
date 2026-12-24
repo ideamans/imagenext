@@ -26,6 +26,9 @@ The design notes and the decisions behind them are kept outside this repository.
   `src/avif.rs`), then rerun the equivalence tests against modernimage-lite.
 - **The GIF path is a port of libwebp's `examples/gifdec.c` + `gif2webp.c`** and is expected to
   produce frames identical to `gif2webp`. Keep `src/gif.rs` in step with the bundled libwebp.
+- **PNG -> WebP is lossless by default** (`webp.lossless_png = true`, `cwebp -lossless`; decided 2026-12-25, #13):
+  PNGs are mostly screenshots, diagrams and text. Lossy is the option. JPEG -> WebP lossy, GIF -> WebP always lossless,
+  every AVIF lossy. Tests that need a rejected PNG (a `.none` mark) set `lossless_png = false`.
 - **16-bit PNG:** WebP takes 8-bit (`decode_still`), AVIF takes 16-bit (`decode_still_high_depth`)
   and encodes at 12 bits for presets with depth 0, as avifenc does. Mixing them up costs 3x size.
 - **The output must look like the original in a browser** (`VARIATIONS.md` is the matrix; keep it
