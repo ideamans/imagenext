@@ -407,4 +407,10 @@ fn busy_slots_still_start_the_converter_for_a_rewritten_original() {
         !start_when_busy(&cfg, "../a.jpg", &original, now),
         "not a relative path"
     );
+    let mut off = cfg.clone();
+    off.records = imagenext_core::Records::Off;
+    assert!(
+        !start_when_busy(&off, "img/a.jpg", &original, now),
+        "records off: no digest to compare"
+    );
 }

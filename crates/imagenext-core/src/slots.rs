@@ -37,8 +37,13 @@ pub fn restamp_running(state_dir: &Path, now: SystemTime) -> bool {
 /// mark, and one of them carries another time than the original. That is what a deploy that rewrote the file
 /// (checkout, `rsync -a`) leaves; the converter then re-stamps without a slot when the contents are the same
 /// (and the whole site with it), and gives up on a real conversion when the slots are still busy. Files only (at
-/// most two `stat`s per format): call it only when the slots are busy. `false` while a re-stamp of the site runs.
+/// most two `stat`s per format): call it only when the slots are busy. `false` while a re-stamp of the site runs,
+/// and with `records = "off"` (no digest to compare).
 pub fn worth_starting_when_busy(config: &Config, rel: &RelPath, original: &FileStat, now: SystemTime) -> bool {
+    // Re-stamping needs the digest in the records: without them the converter could only convert.
+    if config.records == crate::Records::Off {
+        return false;
+    }
     let cache = &config.cache_dir;
     let mut differs = false;
     for &f in config.wanted_formats() {

@@ -1624,6 +1624,10 @@ function inx_slots_busy(array $s, $rel)
  */
 function inx_worth_starting_when_busy(array $s, $rel)
 {
+    // Re-stamping needs the digest in the records.
+    if (isset($s['user']['records']) && $s['user']['records'] === 'off') {
+        return false;
+    }
     $st = @stat($s['root'] . '/' . $rel);
     if ($st === false) {
         return false;

@@ -508,6 +508,9 @@ group('slots and disk', function () {
     eq('current variants: nothing to do', false, inx_worth_starting_when_busy($s, 'img/b.jpg'));
     touch($b, 1800000000);
     eq('rewritten by a deploy: start it although busy', true, inx_worth_starting_when_busy($s, 'img/b.jpg'));
+    $off = $s;
+    $off['user']['records'] = 'off';
+    eq('... not with records off (no digest)', false, inx_worth_starting_when_busy($off, 'img/b.jpg'));
     put($s['state_dir'] . '/restamp.lock', "pid=1\n", 1800000000 - 10);
     eq('... unless the site is being re-stamped', false, inx_worth_starting_when_busy($s, 'img/b.jpg'));
     $GLOBALS['inx_now'] = 1800000000 + INX_STALE_AFTER;

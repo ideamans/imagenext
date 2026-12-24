@@ -697,7 +697,8 @@ fn busy_slots_and_low_disk_start_nothing() {
 #[test]
 fn busy_slots_still_start_the_converter_after_a_deploy_rewrote_the_original() {
     let dir = tempfile::tempdir().unwrap();
-    let (s, orig) = fixture(dir.path(), &[("debug_header", "on")]);
+    // Re-stamping needs the records (the fixture turns them off).
+    let (s, orig) = fixture(dir.path(), &[("debug_header", "on"), ("records", "auto")]);
     variant(dir.path(), &orig, "webp", 10);
     // The deploy: the same file, another time.
     let later = fs::metadata(&orig).unwrap().modified().unwrap() + std::time::Duration::from_secs(3600);

@@ -426,6 +426,7 @@ impl Worker {
         let source = rel.source_path(&self.config.root);
         if let Some(before) = FileStat::of(&source) {
             if self.is_fresh(rel, &before) {
+                self.fix_permissions(rel);
                 return Ok(Converted::Fresh);
             }
             if self.restamp_if_unchanged(rel, &source, &before)? {
