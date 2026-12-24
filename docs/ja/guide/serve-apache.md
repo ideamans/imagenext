@@ -173,7 +173,7 @@ Apache は次世代版がある限りそれを配信します。次世代版を�
 
 | 症状 | 原因 |
 |---|---|
-| いつもオリジナルが返り、`Vary` もなく、どのログにも何も出ない | `mod_rewrite` が読み込まれておらず、`<IfModule>` のブロックが飛ばされています。`apachectl -M \| grep rewrite` で確かめ、[有効にしてください](#enable-rewrite)。 |
+| いつもオリジナルが返り、`Vary` もなく、どのログにも何も出ない | `mod_rewrite` が読み込まれておらず、`<IfModule>` のブロックが飛ばされています。`apache2ctl -M \| grep rewrite`（RHEL 系は `httpd -M \| grep rewrite`）で確かめ、[有効にしてください](#enable-rewrite)。 |
 | いつもオリジナルが返る | `.htaccess` が読まれていません（`AllowOverride None`。Debian / Ubuntu・RHEL・FreeBSD の既定）。わざと文法の誤りを書いてみて、500 にならなければ読まれていません。`AllowOverride FileInfo` にするか、バーチャルホストに置いてください。 |
 | いつもオリジナルが返る（WordPress） | image/next のブロックが WordPress の規則の後ろにあります。先頭に移してください。 |
 | `Vary: Accept` が付かない | `mod_headers` が有効になっていません。 |
