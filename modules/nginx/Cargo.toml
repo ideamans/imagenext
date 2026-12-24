@@ -5,7 +5,7 @@
 # Build it with ./build.sh (inside a container of the target distribution).
 [package]
 name = "ngx_imagenext"
-version = "1.0.1"
+version = "1.0.2"
 description = "image/next nginx module: serves WebP / AVIF variants and starts the bundled converter after the response"
 edition = "2021"
 license = "MIT"

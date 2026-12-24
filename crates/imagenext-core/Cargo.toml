@@ -1,6 +1,6 @@
 [package]
 name = "imagenext-core"
-version = "1.0.1"
+version = "1.0.2"
 description = "image/next core: configuration, cache layout, fingerprints, metadata store, Accept negotiation and the serve decision"
 edition.workspace = true
 license.workspace = true

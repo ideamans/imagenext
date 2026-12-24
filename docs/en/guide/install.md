@@ -264,8 +264,8 @@ it reads and writes:
 
 ```text
 $ imagenext-batch version
-imagenext-batch 1.0.1
-core 1.0.1, cache layout 3
+imagenext-batch 1.0.2
+core 1.0.2, cache layout 3
 libwebp 1.6.0, libavif 1.4.1, aom 3.13.2
 ```
 

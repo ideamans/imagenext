@@ -8,10 +8,16 @@ Security fixes are marked **Security**. Each entry names the packages it changes
 
 ## Unreleased
 
+## 2026-12-24: 1.0.2
+
+Every package is released at 1.0.2. imagenext-watch and imagenext-server are rebuilt without a change of their own;
+imagenext-batch changes only `convert --stdin` (the path PHP uses).
+
 - Apache module, nginx module, PHP: after a deploy that rewrote the images without changing them (a checkout,
   `rsync -a`), the first request for one of them re-stamps every rewritten image in one pass (`restamp.sweep`),
   without a conversion slot. Before, with `jobs = 1`, the images of a page found the slot busy and about one image
   per page view was re-stamped, so most requests got originals until the next deploy (#4).
+- Releases: every package is released together at one version, tagged `v<version>` (#5).
 
 ## 2026-12-21: every package 1.0.1
 
