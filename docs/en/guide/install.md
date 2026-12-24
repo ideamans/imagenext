@@ -254,9 +254,10 @@ use `curl --proto '=https' --tlsv1.2 -fsSL https://pkg.imagenext.net/install.sh 
 
 ## Versions
 
-Each package has its own version and its own releases: `imagenext-batch` 1.4.0 and `imagenext-server` 0.3.0 can be
-current at the same time, and a module gets a new package when its web server is upgraded. Release notes are kept
-per package (GitHub releases tagged `imagenext-batch-v1.4.0`, `imagenext-server-v0.3.0`, and so on).
+Every package is released together, at one version: image/next 1.4.0 is `imagenext-batch` 1.4.0, `imagenext-server`
+1.4.0 and so on, even for a package that did not change in that release. One set of release notes covers them all
+(GitHub releases tagged `v1.4.0`). Packages that share a cache need not be upgraded at the same time: what they must
+agree on is the cache layout, not the version.
 
 `version` shows what a package is built from, including the [cache layout](../operations/upgrades#sharing-a-cache)
 it reads and writes:

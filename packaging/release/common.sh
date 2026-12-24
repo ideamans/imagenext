@@ -63,6 +63,13 @@ crate_version() {
 
 # Platforms: <os>_<arch> as in the archive names.
 ALL_PLATFORMS="linux_amd64 linux_arm64 freebsd_amd64 windows_amd64 darwin_arm64"
+# Every module build of a release (build-modules.sh): each distribution's Apache and nginx, amd64 and arm64, FreeBSD.
+ALL_MODULE_TARGETS="apache/debian12 apache/debian13 apache/ubuntu2204 apache/ubuntu2404
+  apache/alma8 apache/alma9 apache/alma10 apache/al2023 apache/freebsd nginx/freebsd
+  apache/debian13@arm64 apache/ubuntu2404@arm64 apache/alma10@arm64 apache/al2023@arm64
+  nginx/debian-bookworm nginx/debian-trixie nginx/ubuntu-jammy nginx/ubuntu-noble
+  nginx/almalinux-8 nginx/almalinux-9 nginx/almalinux-10 nginx/amazonlinux-2023
+  nginx/debian-trixie@arm64 nginx/ubuntu-noble@arm64 nginx/almalinux-10@arm64 nginx/amazonlinux-2023@arm64"
 exe_name() { case "$1" in windows_*) echo "$2.exe" ;; *) echo "$2" ;; esac; }
 
 # Unpack the source tarball <src> on <host> as <dir>/src/<commit12>/imagenext unless it is there. Safe when several

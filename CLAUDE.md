@@ -130,9 +130,13 @@ VitePress 2 + vitepress-daisyui-theme, English (`/en/`) canonical, Japanese (`/j
   each rpm ships its own copy `/usr/share/selinux/packages/imagenext/<pkg>/imagenext.cil`; `%post` / `%postun` load
   the highest `policy version`, the last erase removes it: bump `policy_module(imagenext, x)` when it changes). Module packages warn on removal when the
   web server's configuration still uses their directives. Several servers behind a load balancer are out of scope.
-- **Packages are versioned and released independently** (tags `<package>-v<version>`, archives under
-  `download/<package>/<version>/`). Packages sharing a cache agree on the **cache layout** (`LAYOUT_VERSION` in
-  `<state_dir>/settings`), not on a release: same layout = compatible. A package never migrates a cache (only
+- **Every package is released together, at one version** (decided 2026-12-24; tag `v<version>`, one GitHub release
+  "image/next <version>", archives still under `download/<package>/<version>/`; 1.0.0 and 1.0.1 were tagged
+  `<package>-v<version>`). A release rebuilds and publishes all six even when one did not change (its CHANGELOG line
+  says so); `packaging/release/bump.sh` sets every version, `check-version.sh` refuses a mismatch,
+  `release-all.sh` and `tag.sh` do the rest (`packaging/release/README.md`). Packages sharing a cache still agree on
+  the **cache layout** (`LAYOUT_VERSION` in `<state_dir>/settings`), not on a release: same layout = compatible, so
+  a site that upgraded one package and not another keeps working. A package never migrates a cache (only
   `reset` writes a new layout); one that finds an unknown layout serves originals, converts nothing and logs
   `cache.layout`. `version` prints the package, core and layout versions. Never write "keep them on the same release".
 - **`imagenext-watch` is its own package** (not a batch command): a service that converts on change notifications and

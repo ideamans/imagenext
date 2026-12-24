@@ -1,10 +1,10 @@
 # Changelog
 
-Each package is versioned on its own (tags `<package>-v<version>`): `imagenext-batch`, `imagenext-php`,
-`imagenext-watch`, `mod_imagenext` (Apache module), `nginx-module-imagenext` (nginx module), `imagenext-server`.
-Packages that share a cache agree on the cache layout, not on a version. Versions follow
+Every package is released together at one version (tag `v<version>`, from 1.0.2): `imagenext-batch`,
+`imagenext-php`, `imagenext-watch`, `mod_imagenext` (Apache module), `nginx-module-imagenext` (nginx module),
+`imagenext-server`. 1.0.0 and 1.0.1 were tagged per package (`<package>-v<version>`). Versions follow
 [Semantic Versioning](https://semver.org/): a fix is a patch release, a new feature or setting a minor release.
-Security fixes are marked **Security**. Each entry names the packages it released.
+Security fixes are marked **Security**. Each entry names the packages it changes; the others are rebuilt unchanged.
 
 ## Unreleased
 

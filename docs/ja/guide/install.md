@@ -251,9 +251,10 @@ curl --proto '=https' --tlsv1.2 -fsSL https://pkg.imagenext.net/install.sh | sh 
 
 ## バージョン
 
-パッケージごとに版とリリースは別々です。`imagenext-batch` が 1.4.0、`imagenext-server` が 0.3.0 という状態が普通に
-あり、モジュールは Web サーバーの更新に合わせて新しいパッケージが出ます。リリースノートもパッケージごとです
-（GitHub のリリースのタグは `imagenext-batch-v1.4.0`・`imagenext-server-v0.3.0` など）。
+すべてのパッケージを、1つの版でまとめてリリースします。image/next 1.4.0 は、`imagenext-batch` 1.4.0、`imagenext-server`
+1.4.0 などからなり、そのリリースで変わらなかったパッケージも同じ版になります。リリースノートは全パッケージで1つです
+（GitHub のリリースのタグは `v1.4.0`）。キャッシュを共有するパッケージを同時に更新する必要はありません。揃っている
+必要があるのは版ではなく、キャッシュの構成です。
 
 `version` は、そのパッケージが何から作られているかを表示します。読み書きする
 [キャッシュの構成の版](../operations/upgrades#キャッシュを共有する) もここでわかります。

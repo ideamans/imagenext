@@ -20,9 +20,9 @@ issue before sending a pull request.
 - One pull request per issue, from a branch, closing it (`Closes #123`). Pull requests are squash-merged once CI
   passes. A change ships with its tests, the documentation in both languages and an entry under *Unreleased* in
   [CHANGELOG.md](CHANGELOG.md).
-- Each package is versioned on its own and follows Semantic Versioning: fixes make a patch release, new features or
-  settings a minor release. A release tags each package it publishes `<package>-v<version>` and has GitHub release
-  notes taken from the changelog.
+- Every package is released together at one version, following Semantic Versioning: fixes make a patch release,
+  new features or settings a minor release. A release is tagged `v<version>` and has GitHub release notes taken from
+  the changelog (`packaging/release/README.md`).
 
 ## Development
 

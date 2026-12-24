@@ -15,8 +15,12 @@ Builds every package of a revision on its platforms, packages it and hands it to
 | `package-module.sh apache\|nginx <version> [rev]` | Module packages per distribution, the converter bundled at `/usr/libexec/imagenext/<apache\|nginx>/`; FreeBSD nginx: an archive per nginx version |
 | `package-php.sh <version> [rev]` | `imagenext-php_<version>.zip` with the three static imagenext-batch binaries |
 | `publish.sh` | `../pkgsite/build.sh`, `freebsd-sign.sh`, `deploy.sh` (`NO_DEPLOY=1` stops before the rsync) |
-| `release.sh [--rev] [--platforms] [--no-publish] <pkg>=<ver>...` | build-bins + package + publish for the programs |
+| `bump.sh <version>` | Every package's version (crates, their dependencies, the nginx module, PHP's `INX_VERSION`) and the lock files |
+| `check-version.sh <version> [rev]` | Refuses a revision where a package prints another version, or the CHANGELOG has no `## <date>: <version>` |
+| `release-all.sh [--rev] [--no-publish] [--no-verify] <version>` | All of the below for every package: builds in parallel, packages, publishes, verifies |
 | `verify.sh <package>...` | The manual's apt / dnf commands on clean containers, then where the files went |
+| `verify-all.sh` | `verify.sh` for the programs and both modules (deb and rpm names) on `$AMD64_HOST` |
+| `tag.sh <version> [rev]` | Tag `v<version>`, push it, GitHub release with the CHANGELOG section |
 
 ## Build hosts
 
@@ -34,22 +38,32 @@ Linux programs and the modules' converter are static musl binaries with LMDB on 
 
 ## A release
 
+Every package is released together at one version, also those that did not change (decided 2026-12-24): one
+version to talk about, and no tooling to work out which packages a change reaches. 1.0.0 and 1.0.1 were tagged per
+package (`<package>-v<version>`); from 1.0.2 the tag is `v<version>`.
+
 ```sh
-R=packaging/release; V=1.0.0; C=<commit>
+R=packaging/release; V=1.0.2
+$R/bump.sh $V                      # every version; then the CHANGELOG: "## Unreleased" becomes "## <date>: $V"
+git commit -am "release $V" && git push   # through a PR, as any change; the release is built from the merged commit
+$R/release-all.sh --rev <commit> $V      # builds, packages, publishes pkg.imagenext.net, verify-all.sh
+$R/tag.sh $V <commit>                    # tag v$V and the GitHub release
+```
+
+`release-all.sh` stops before packaging when a build fails, and keeps the builds that finished (per commit in
+`$REL_WORK`): rerun the failed one by hand (the commands below), then `release-all.sh` again. The steps it runs:
+
+```sh
+R=packaging/release; V=1.0.2; C=<commit>
 for p in linux_amd64 linux_arm64 freebsd_amd64; do $R/build-bins.sh $p $C imagenext-batch imagenext-watch imagenext-server imagenext-convert; done
 $R/build-bins.sh windows_amd64 $C imagenext-batch imagenext-watch imagenext-server
 $R/build-bins.sh darwin_arm64 $C imagenext-batch imagenext-watch imagenext-server
 $R/build-selinux.sh $C
-$R/build-modules.sh $C apache/debian12 apache/debian13 apache/ubuntu2204 apache/ubuntu2404 \
-  apache/alma8 apache/alma9 apache/alma10 apache/al2023 apache/freebsd nginx/freebsd \
-  apache/debian13@arm64 apache/ubuntu2404@arm64 apache/alma10@arm64 apache/al2023@arm64 \
-  nginx/debian-bookworm nginx/debian-trixie nginx/ubuntu-jammy nginx/ubuntu-noble \
-  nginx/almalinux-8 nginx/almalinux-9 nginx/almalinux-10 nginx/amazonlinux-2023 \
-  nginx/debian-trixie@arm64 nginx/ubuntu-noble@arm64 nginx/almalinux-10@arm64 nginx/amazonlinux-2023@arm64
+. $R/common.sh; $R/build-modules.sh $C $ALL_MODULE_TARGETS
 for p in imagenext-batch imagenext-watch imagenext-server; do $R/package.sh $p $V $C; done
 $R/package-module.sh apache $V $C; $R/package-module.sh nginx $V $C; $R/package-php.sh $V $C
 $R/publish.sh
-ssh "$AMD64_HOST" 'bash -s -- imagenext-batch imagenext-watch imagenext-server' < $R/verify.sh
+$R/verify-all.sh
 ```
 
 - **A release that fixes something** gets an advisory in `$PKGSITE_IN/.advisories/` before `publish.sh`
@@ -61,7 +75,7 @@ ssh "$AMD64_HOST" 'bash -s -- imagenext-batch imagenext-watch imagenext-server' 
   configuration passes the test. The converter needs nothing (started per conversion). Programs (`package.sh`)
   `try-restart` their service on upgrade.
 - **SELinux**: each rpm of the modules and the server carries its own copy of `imagenext.cil` (one shared path would
-  conflict between independently released packages); `%post` loads the copy with the highest `;; policy version`.
+  conflict between packages installed and upgraded on their own); `%post` loads the copy with the highest `;; policy version`.
   Bump `policy_module(imagenext, <version>)` in `imagenext.te` whenever the policy changes.
 - **Publishing the same version again with other contents**: `RELEASE=2` for package.sh / package-module.sh
   (deb and rpm `1.0.0-2`, FreeBSD `1.0.0_1`). Archive names carry only the version.
