@@ -1,6 +1,6 @@
 [package]
 name = "imagenext-worker"
-version = "1.0.2"
+version = "1.0.3"
 description = "image/next worker: converts sources into adopted WebP/AVIF variants and keeps the cache consistent"
 edition.workspace = true
 license.workspace = true
@@ -8,8 +8,8 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-imagenext-codec = { version = "1.0.2", path = "../imagenext-codec" }
-imagenext-core = { version = "1.0.2", path = "../imagenext-core" }
+imagenext-codec = { version = "1.0.3", path = "../imagenext-codec" }
+imagenext-core = { version = "1.0.3", path = "../imagenext-core" }
 sha2 = "0.11.3"
 
 [dev-dependencies]

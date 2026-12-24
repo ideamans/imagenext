@@ -940,7 +940,7 @@ dependencies = [
 
 [[package]]
 name = "imagenext-batch"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "clap",
  "imagenext-cli",
@@ -952,7 +952,7 @@ dependencies = [
 
 [[package]]
 name = "imagenext-cli"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "clap",
  "getrandom 0.4.4",
@@ -968,7 +968,7 @@ dependencies = [
 
 [[package]]
 name = "imagenext-codec"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "cc",
  "cmake",
@@ -982,7 +982,7 @@ dependencies = [
 
 [[package]]
 name = "imagenext-convert"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "imagenext-core",
  "imagenext-worker",
@@ -992,7 +992,7 @@ dependencies = [
 
 [[package]]
 name = "imagenext-core"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "globset",
  "heed",
@@ -1009,7 +1009,7 @@ dependencies = [
 
 [[package]]
 name = "imagenext-ffi"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "imagenext-core",
  "libc",
@@ -1018,7 +1018,7 @@ dependencies = [
 
 [[package]]
 name = "imagenext-server"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "bytes",
  "clap",
@@ -1043,7 +1043,7 @@ dependencies = [
 
 [[package]]
 name = "imagenext-watch"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "chrono",
  "clap",
@@ -1061,7 +1061,7 @@ dependencies = [
 
 [[package]]
 name = "imagenext-worker"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "imagenext-codec",
  "imagenext-core",

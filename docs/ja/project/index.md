@@ -5,7 +5,7 @@ description: image/next が今提供しているもの、対応するプラッ�
 
 # 状況と予定
 
-6つの形態はすべて、パッケージとしてリリースしています。版は全パッケージで1つです（image/next 1.0.2 なら `imagenext-batch 1.0.2` など）。
+6つの形態はすべて、パッケージとしてリリースしています。版は全パッケージで1つです（image/next 1.0.3 なら `imagenext-batch 1.0.3` など）。
 各パッケージの版は [pkg.imagenext.net](https://pkg.imagenext.net/) で確認できます。
 
 ## 現在

@@ -8,6 +8,10 @@ Security fixes are marked **Security**. Each entry names the packages it changes
 
 ## Unreleased
 
+## 2026-12-25: 1.0.3
+
+Every package is released at 1.0.3.
+
 - Documentation: every form's overview has an *Install* section with the commands, *Choosing a form* shows how to
   try `imagenext-batch` with the install script, and the Apache and nginx serving pages point to the modules.
 - All packages: PNG is encoded to WebP losslessly by default (`webp.lossless_png = true`, `cwebp -lossless`);
