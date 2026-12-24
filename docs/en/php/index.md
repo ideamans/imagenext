@@ -61,8 +61,14 @@ Conversion starts on the first request for an image, so new uploads are converte
 | | |
 |---|---|
 | Apache | `mod_rewrite`, `AllowOverride FileInfo` |
-| PHP | the latest release is tested |
+| PHP | 7.4 or later (tested on 7.4 and 8.3) |
 | Linux x86_64 / aarch64, FreeBSD amd64 | where uploaded binaries may run (the zip bundles one per platform; `imagenext.php` picks the host's) |
+
+## Install
+
+Download `imagenext-php_<version>.zip` from <https://pkg.imagenext.net/download/imagenext-php/latest/>, unzip it and
+upload the `imagenext/` folder to the document root. Setting the admin token and adding the `.htaccess` rules:
+[Getting started](./get-started).
 
 ## The flow in detail
 

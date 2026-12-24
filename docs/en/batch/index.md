@@ -77,6 +77,20 @@ converting ahead of traffic and the status commands. All commands: [Commands](./
 | Platforms | Linux x86_64 / aarch64, FreeBSD amd64 / arm64, Windows x64; macOS arm64 for testing |
 | Disk | the cache on a local file system, usually 25-50 % of the originals |
 
+## Install
+
+Install the package after adding the pkg.imagenext.net repository once ([Installation](../guide/install)). To try it
+right away, without root, use the install script and convert a directory of images:
+
+```sh
+curl --proto '=https' --tlsv1.2 -fsSL https://pkg.imagenext.net/install.sh | sh -s -- imagenext-batch
+imagenext-batch run --root ./public
+```
+
+`--root` alone converts that directory with the default settings and writes the variants to `./public/imagenext`;
+the originals are not touched. If the directory the script installed to is not on your `PATH`, the script says so.
+The steps for a site are in [Getting started](./get-started).
+
 ## The flow in detail
 
 The web server decides by whether the variant file exists; the batch creates variants.

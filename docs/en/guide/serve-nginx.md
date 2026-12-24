@@ -9,6 +9,8 @@ nginx serves a variant when the browser accepts it and the file exists; otherwis
 [imagenext-watch](../watch/) and [imagenext-batch](../batch/): both write variants into `<root>/imagenext` and print
 the same rules. Install and configure one of them first ([Getting started with watch](../watch/get-started) or
 [with the batch](../batch/get-started)).
+If you can install a module for your nginx, the [nginx module](../nginx-module/) decides per request instead,
+without these rules ([Choosing a form](./choose-a-form)).
 
 ## Serve {#serve}
 

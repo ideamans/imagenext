@@ -8,7 +8,7 @@ description: "imagenext-watch または imagenext-batch が書いた次世代版
 ブラウザが受け取れて次世代版のファイルがあれば、Apache が `mod_rewrite` で次世代版を配信します。同じ規則がバーチャルホストでも `.htaccess`（`AllowOverride FileInfo`）でも使えます。
 このページは [imagenext-watch](../watch/) と [imagenext-batch](../batch/) の両方に共通です。どちらも次世代版を `<root>/imagenext` に書き、
 同じ規則を出力します。先にどちらかを導入して設定しておいてください（[監視サービス](../watch/get-started) または
-[バッチ処理](../batch/get-started)）。
+[バッチ処理](../batch/get-started)）。Apache にモジュールを追加できるなら、この規則を使わずにリクエストごとに判断する [Apache モジュール](../apache-module/) も選べます（[導入形態の選び方](./choose-a-form)）。
 
 ## mod_rewrite と .htaccess を有効にする {#enable-rewrite}
 

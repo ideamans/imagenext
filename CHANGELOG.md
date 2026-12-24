@@ -8,6 +8,9 @@ Security fixes are marked **Security**. Each entry names the packages it changes
 
 ## Unreleased
 
+- Documentation: every form's overview has an *Install* section with the commands, *Choosing a form* shows how to
+  try `imagenext-batch` with the install script, and the Apache and nginx serving pages point to the modules.
+
 ## 2026-12-24: 1.0.2
 
 Every package is released at 1.0.2. imagenext-watch and imagenext-server are rebuilt without a change of their own;

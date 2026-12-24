@@ -53,6 +53,18 @@ AVIF 版も同じ仕組みで作れます（[変換の方針](../guide/policies)
 | パッケージ | `mod_imagenext` / `libapache2-mod-imagenext` / FreeBSD の `ap24-mod_imagenext`（変換プログラムを同梱）。macOS・Windows 用はない |
 | 権限 | Apache のユーザーがキャッシュと状態のディレクトリを所有すること（起動時にマスタープロセスが作ります） |
 
+## 導入
+
+pkg.imagenext.net のリポジトリを一度登録してから（[インストール](../guide/install)）、次のように導入します。
+
+```sh
+sudo dnf install mod_imagenext              # RHEL 互換
+sudo apt install libapache2-mod-imagenext   # Debian / Ubuntu
+pkg install ap24-mod_imagenext              # FreeBSD
+```
+
+モジュールの読み込みはパッケージが設定します。バーチャルホストで `ImageNext On` にする手順は [はじめかた](./get-started) にあります。
+
 ## 詳しい流れ
 
 リクエストのたびにオリジナルを次世代版（か記録）と照合します。次世代版がなければオリジナルを返し、

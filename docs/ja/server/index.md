@@ -74,6 +74,18 @@ AVIF 版も同じ仕組みで作れます（[変換の方針](../guide/policies)
 | `imagenext-server` | Linux、FreeBSD、Windows。macOS（arm64）はテスト用で、フォアグラウンドで動かす |
 | 前段 | nginx、Apache、または `Accept` で応答を分けられる CDN（[CDN と Vary](../guide/cdn)） |
 
+## 導入
+
+pkg.imagenext.net のリポジトリを一度登録してから（[インストール](../guide/install)）、次のように導入します。
+
+```sh
+sudo apt install imagenext-server    # Debian / Ubuntu
+sudo dnf install imagenext-server    # RHEL 互換
+pkg install imagenext-server         # FreeBSD
+```
+
+Windows ではインストールスクリプトを使います。nginx や Apache の裏に置く手順は [はじめかた](./get-started) にあります。
+
 ## 詳しい流れ
 
 リクエストのたびにオリジナルを次世代版と照合し、変換は裏で行います。

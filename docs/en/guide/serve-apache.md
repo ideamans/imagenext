@@ -9,6 +9,8 @@ Apache serves a variant with `mod_rewrite` when the browser accepts it and the f
 This page is for [imagenext-watch](../watch/) and [imagenext-batch](../batch/): both write variants into
 `<root>/imagenext` and print the same rules. Install and configure one of them first
 ([Getting started with watch](../watch/get-started) or [with the batch](../batch/get-started)).
+If you can add a module to Apache, the [Apache module](../apache-module/) decides per request instead,
+without these rules ([Choosing a form](./choose-a-form)).
 
 ## Enable mod_rewrite and .htaccess {#enable-rewrite}
 

@@ -94,6 +94,19 @@ All commands: [Commands](./cli).
 | Service | systemd and rc.d: installed by the packages, disabled; Windows: registered with `service install` ([per operating system](../reference/configuration#per-operating-system)) |
 | Disk | the originals and the cache on a local file system; variants usually take 25-50 % of the originals |
 
+## Install
+
+After adding the pkg.imagenext.net repository once ([Installation](../guide/install)):
+
+```sh
+sudo apt install imagenext-watch    # Debian / Ubuntu
+sudo dnf install imagenext-watch    # RHEL-compatible
+pkg install imagenext-watch         # FreeBSD
+```
+
+Windows uses the install script. Writing `watch.toml`, the web server rules and starting the service:
+[Getting started](./get-started).
+
 ## The flow in detail
 
 The web server decides by whether the variant file exists; `imagenext-watch` creates variants when originals change.

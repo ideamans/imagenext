@@ -55,6 +55,18 @@ AVIF versions work the same way ([Conversion policies](../guide/policies)). This
 | Package | `nginx-module-imagenext` / `libnginx-mod-http-imagenext`, pinned to the distribution's nginx (includes the converter); FreeBSD: an archive per nginx version ([Installation](../guide/install#packages)); not for macOS or Windows |
 | Permissions | the nginx user owns the cache and state directories (the master process creates them at start-up) |
 
+## Install
+
+After adding the pkg.imagenext.net repository once ([Installation](../guide/install)):
+
+```sh
+sudo dnf install nginx-module-imagenext        # RHEL-compatible
+sudo apt install libnginx-mod-http-imagenext   # Debian / Ubuntu
+```
+
+The package loads the module; you enable it with an `imagenext { }` block in a `server`. FreeBSD uses an archive per
+nginx version. Both: [Getting started](./get-started).
+
 ## The flow in detail
 
 The module checks the original against its variant (or record) on every request. Without a variant it sends the original

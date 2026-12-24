@@ -8,7 +8,7 @@ description: "imagenext-watch または imagenext-batch が書いた次世代版
 ブラウザが受け取れて次世代版のファイルがあれば nginx が次世代版を、なければオリジナルを配信します。
 このページは [imagenext-watch](../watch/) と [imagenext-batch](../batch/) の両方に共通です。どちらも次世代版を `<root>/imagenext` に書き、
 同じ規則を出力します。先にどちらかを導入して設定しておいてください（[監視サービス](../watch/get-started) または
-[バッチ処理](../batch/get-started)）。
+[バッチ処理](../batch/get-started)）。nginx にモジュールを追加できるなら、この規則を使わずにリクエストごとに判断する [nginx モジュール](../nginx-module/) も選べます（[導入形態の選び方](./choose-a-form)）。
 
 ## 配信 {#serve}
 

@@ -8,6 +8,19 @@ description: Which image/next form to use, depending on what your hosting lets y
 Every form serves the same variants from the same cache; they differ in **who decides, who serves and who
 converts**, and therefore in what they need from your hosting.
 
+::: tip Try it first
+On Linux, FreeBSD or macOS, the install script puts `imagenext-batch` in place without root, and `--root` converts a
+directory of images with the default settings (the variants go to `./public/imagenext`; the originals are not touched):
+
+```sh
+curl --proto '=https' --tlsv1.2 -fsSL https://pkg.imagenext.net/install.sh | sh -s -- imagenext-batch
+imagenext-batch run --root ./public
+```
+
+For a site, pick a form below; each one starts with an overview and a *Getting started* page. Packages:
+[Installation](./install).
+:::
+
 *In the diagrams, thick borders are image/next; the rest is what you already have. Click a diagram to open it at full size.*
 
 ### [Watch](../watch/)

@@ -94,6 +94,18 @@ AVIF 版も同じ仕組みで作れます（[変換の方針](../guide/policies)
 | サービス | systemd と rc.d はパッケージが無効の状態で入れる。Windows は `service install` で登録する（[OS ごとの場所](../reference/configuration#per-operating-system)） |
 | ディスク | オリジナルとキャッシュをローカルのファイルシステムに置く。次世代版は通常オリジナルの 25〜50% |
 
+## 導入
+
+pkg.imagenext.net のリポジトリを一度登録してから（[インストール](../guide/install)）、次のように導入します。
+
+```sh
+sudo apt install imagenext-watch    # Debian / Ubuntu
+sudo dnf install imagenext-watch    # RHEL 互換
+pkg install imagenext-watch         # FreeBSD
+```
+
+Windows ではインストールスクリプトを使います。`watch.toml` の書き方、Web サーバーの規則、サービスの起動は [はじめかた](./get-started) にあります。
+
 ## 詳しい流れ
 
 Web サーバーは次世代版のファイルがあるかどうかだけで判断し、次世代版はオリジナルが変わったときに `imagenext-watch` が作ります。
