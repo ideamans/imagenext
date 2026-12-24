@@ -339,7 +339,7 @@ dependencies = [
 
 [[package]]
 name = "imagenext-core"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "globset",
  "heed",
