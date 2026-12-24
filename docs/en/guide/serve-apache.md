@@ -169,7 +169,7 @@ originals are served until the next inventory or run; `imagenext-watch` notices 
 
 | Symptom | Cause |
 |---|---|
-| Always the original, no `Vary`, nothing in any log | `mod_rewrite` is not loaded, so the `<IfModule>` block is skipped. `apachectl -M \| grep rewrite`; enable it ([above](#enable-rewrite)). |
+| Always the original, no `Vary`, nothing in any log | `mod_rewrite` is not loaded, so the `<IfModule>` block is skipped. `apache2ctl -M \| grep rewrite` (RHEL family: `httpd -M \| grep rewrite`); enable it ([above](#enable-rewrite)). |
 | Always the original | `.htaccess` is ignored (`AllowOverride None`, the default on Debian / Ubuntu, RHEL and FreeBSD): put a deliberate syntax error in it; if the site does not answer 500, it is not read. Set `AllowOverride FileInfo` or use the virtual host. |
 | Always the original (WordPress) | The image/next block is after WordPress's rules. Move it to the top. |
 | No `Vary: Accept` | `mod_headers` is not enabled. |
