@@ -19,7 +19,7 @@
   },
   "tts": {
     "model": "gemini-3.8-flash-tts",
-    "checkModel": "gemini-3.8-flash",
+    "checkModel": "gemini-flash-latest",
     "voice": "Charon"
   },
   "youtube": {
