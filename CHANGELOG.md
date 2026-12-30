@@ -8,6 +8,30 @@ Security fixes are marked **Security**. Each entry names the packages it changes
 
 ## Unreleased
 
+## 2026-12-30: 1.0.4
+
+Every package is released at 1.0.4.
+
+- **Security**, all packages: AVIF with `preset = "fast"` crashed on images of about 1500 x 1500 pixels or more when the
+  encoder used two threads or more (the default): the bundled aom does not handle the more than 512 tiles the preset asked for. The preset now uses automatic tiling like the
+  others, at the same speed and with files about 4 % smaller; images already converted stay valid. The default settings
+  (`policy = "webp"`) and the other presets were not affected.
+- **Security**, all packages: an image whose conversion ends with the process (a crash, out of memory) is given up after three
+  times (a `.none` mark, the original is served) instead of being tried again for ever.
+- **Security**, imagenext-server (proxy mode): an origin's body is written to disk as it arrives instead of being collected in memory,
+  and a slow image no longer delays others. Only images are relayed, by `Content-Type` or content: a page answered under
+  an image's name gives `502`. A path below another image (`/a.png/x.png`) is passed
+  through and not stored. On Windows and macOS, a URL spelled in another case no
+  longer replaces the copy.
+- **Security**, imagenext-server: when more than half of the connections are taken, one client address gets at most 128; clients that
+  read less than 64 KB in a minute of waiting are dropped; a FIFO under `root` no longer blocks a thread.
+- **Security**, imagenext-batch, imagenext-watch, imagenext-server: run as root, `log.file` is no longer written through a symbolic or hard link
+  another user placed.
+- All packages: `exclude` ignores case beyond ASCII on Windows and macOS (`CAFÉ/`).
+- FreeBSD: packages for FreeBSD 14 (amd64) as well as 15, from one build on 14.5.
+- Documentation: *Security notes*. image/next is not recommended on large servers, nor on sites where an unspecified number of
+  people can upload images.
+
 ## 2026-12-25: 1.0.3
 
 Every package is released at 1.0.3.

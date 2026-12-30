@@ -8,10 +8,21 @@ use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use crate::config::Config;
 use crate::layout::RelPath;
 
+/// Lower case beyond ASCII too when `fold` (globset's `case_insensitive` is ASCII only: `CAFÉ/` would pass `café/**`).
+fn folded(s: &str, fold: bool) -> std::borrow::Cow<'_, str> {
+    if fold && !s.is_ascii() {
+        s.to_lowercase().into()
+    } else {
+        s.into()
+    }
+}
+
 #[derive(Clone)]
 pub struct Scope {
     extensions: Vec<String>,
     exclude: GlobSet,
+    /// `exclude` ignores case.
+    fold: bool,
     cache_in_root: Option<PathBuf>,
     state_in_root: Option<PathBuf>,
 }
@@ -22,13 +33,14 @@ impl Scope {
         // Windows and macOS file systems ignore case: `Private/a.jpg` opens `private/a.jpg`, so `exclude` must too.
         let fold = cfg!(any(windows, target_os = "macos"));
         for g in &config.exclude {
-            if let Ok(g) = GlobBuilder::new(g).case_insensitive(fold).build() {
+            if let Ok(g) = GlobBuilder::new(&folded(g, fold)).case_insensitive(fold).build() {
                 b.add(g); // validated in Config::validate
             }
         }
         Scope {
             extensions: config.extensions.iter().map(|e| e.to_ascii_lowercase()).collect(),
             exclude: b.build().unwrap_or_else(|_| GlobSet::empty()),
+            fold,
             cache_in_root: config.cache_within_root(),
             state_in_root: config.state_within_root(),
         }
@@ -42,7 +54,7 @@ impl Scope {
             && !rel.as_str().split('/').any(|s| s.starts_with('.'))
             && !self.cache_in_root.as_deref().is_some_and(|c| rel.starts_with(c))
             && !self.state_in_root.as_deref().is_some_and(|c| rel.starts_with(c))
-            && !self.exclude.is_match(rel.as_str())
+            && !self.exclude.is_match(folded(rel.as_str(), self.fold).as_ref())
     }
 
     /// True when a directory (relative to the root) must not be walked.
@@ -120,5 +132,14 @@ mod tests {
         // Cache outside the root: nothing extra is skipped.
         let s = scope(Form::ServerLocal, "");
         assert!(!s.skips_dir("imagenext"));
+    }
+
+    #[test]
+    fn folding_beyond_ascii() {
+        assert_eq!(folded("CAFÉ/x.jpg", true), "café/x.jpg");
+        assert_eq!(folded("CAFÉ/x.jpg", false), "CAFÉ/x.jpg");
+        let s = scope(Form::Batch, "exclude = [\"café/**\"]\n");
+        assert!(!s.contains(&rel("café/x.jpg")));
+        assert_eq!(s.contains(&rel("CAFÉ/x.jpg")), !cfg!(any(windows, target_os = "macos")));
     }
 }

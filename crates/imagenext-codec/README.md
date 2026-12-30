@@ -30,7 +30,7 @@ WebP and AVIF encoding for [image/next](../../README.md).
 | `to_webp(data, _, ..)` | GIF (animated or still) | `gif2webp [-mt]` (always lossless) |
 | `to_avif(data, Preset::Balanced, q, ..)` | JPEG, PNG | `avifenc -q q -s 6 --yuv 444 --cicp 1/1/1 --autotiling -a tune=ssimulacra2` |
 | `to_avif(data, Preset::Compact, q, ..)` | JPEG, PNG | `avifenc -q q -s 0 -d 10 --yuv 444 --cicp 1/1/1 --autotiling -a tune=ssimulacra2` |
-| `to_avif(data, Preset::Fast, q, ..)` | JPEG, PNG | `avifenc -q q -s 9 --yuv 420 --cicp 1/13/6 --tilerowslog2 6 --tilecolslog2 6 -a tune=ssimulacra2` |
+| `to_avif(data, Preset::Fast, q, ..)` | JPEG, PNG | `avifenc -q q -s 9 --yuv 420 --cicp 1/13/6 --autotiling -a tune=ssimulacra2` |
 
 `Error::Unsupported` means "serve the original": GIF to AVIF, animated PNG, HDR PNG (cICP
 PQ / HLG), and JPEGs zune-jpeg cannot decode faithfully (arithmetic coding, 12-bit, lossless,

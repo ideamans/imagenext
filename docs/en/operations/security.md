@@ -5,6 +5,9 @@ description: How image/next treats untrusted images, paths, protected directorie
 
 # Security
 
+How image/next protects a site by itself. Where it is not recommended, and what the site's owner has to take care of:
+[Security notes](./security-notes).
+
 ## Untrusted images
 
 Images uploaded to a site are untrusted input.
@@ -17,6 +20,8 @@ Images uploaded to a site are untrusted input.
   composite at most 20 × `max_pixels` in all (frames × screen), and an ICC profile larger than 4 MB is refused: such
   files are served as they are.
 - Decoder panics are caught and recorded as `failed`; they never take down a server process.
+- A conversion that ends with its process (an encoder crash, the system out of memory) is counted before it starts.
+  After three times the image is recorded as `failed` and its original is served, so one image cannot stop the converter for ever.
 - Every release runs a mutation test over thousands of corrupted inputs.
 
 ## Paths
@@ -45,6 +50,8 @@ root changes owners and modes through open descriptors only:
   that link (root owns it and the directory holding it). A symbolic link on the way to it is followed only if root
   placed it, or if it leads into another user's directory, as a deploy's `current -> releases/42` does;
 - records (`records/`) whose files are links are not opened: the form serves and decides from the files alone;
+- as root, a `log.file` that is a symbolic link is written only if root placed the link, and one with several hard links
+  never is;
 - root reads only settings files it owns that no group or other user can write, in a directory of the same kind
   (like sshd's StrictModes). Otherwise the file's writer could choose the directories root hands over; for a
   module's `effective.toml` (the web server's user writes it) run `sudo -u <web server user> imagenext-batch …` instead.
@@ -119,8 +126,8 @@ web server yourself. See [Cache layout](../reference/cache-layout).
 
 ## Metadata
 
-EXIF and XMP are removed from variants, which removes GPS positions and camera details from published
-images.
+EXIF and XMP are removed from variants. The originals keep them and are still served to clients that accept no variant:
+remove GPS positions from the originals themselves. A color profile (ICC) is kept in variants (`icc`).
 
 ## Vulnerabilities
 

@@ -111,8 +111,12 @@ Configuration changes need a restart.
 ## Connections
 
 The server serves at most 4096 connections at once; further clients wait until one closes. A client must send its
-request headers within 30 seconds, and a client that reads nothing of a response for 60 seconds is disconnected, so
-slow clients cannot hold connections and file descriptors forever. The units allow 65536 open files
+request headers within 30 seconds, and a client that takes less than 64 KB of a response in 60 seconds of waiting is
+disconnected, so slow clients cannot hold connections and file descriptors forever.
+
+While more than half of the 4096 connections are taken, one client address (IPv4, or an IPv6 /64) may hold at most
+128; further connections from it are closed at once. Loopback and private addresses, such as a web server in front on the same
+machine or network, are not limited. A CDN's addresses are: this matters only above 2048 simultaneous connections. The units allow 65536 open files
 (`LimitNOFILE`). In front of it, the web server applies its own limits as usual.
 
 ## Health

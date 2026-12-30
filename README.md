@@ -12,6 +12,11 @@ HTML も画像の URL も変える必要はありません。WebP・AVIF を表�
 - ドキュメント: [www.imagenext.net/ja/](https://www.imagenext.net/ja/)（[English](https://www.imagenext.net/en/)）
 - パッケージ: [pkg.imagenext.net](https://pkg.imagenext.net/)（apt・dnf・FreeBSD pkg・Windows・インストールスクリプト）
 
+> [!WARNING]
+> **大規模なサーバーと、不特定多数のユーザーが画像をアップロードできるサイト（SNS、掲示板、画像の共有サービスなど）での
+> 利用は推奨しません。** 詳しくは[セキュリティに関する注意](https://www.imagenext.net/ja/operations/security-notes)を
+> お読みください。
+
 ## 6 つの形態
 
 | 形態 | パッケージ | 向いている環境 |

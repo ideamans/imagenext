@@ -55,7 +55,7 @@ nginx モジュールは入れ子のブロック（`imagenext { }` の中の `lo
 | イベント | レベル | 記録するとき |
 |---|---|---|
 | `convert.done` | info | オリジナルを変換した（形式ごとに1行） |
-| `convert.failed` | warn | コーデックが失敗した、またはオリジナルを読めなかった |
+| `convert.failed` | warn | コーデックが失敗した、またはオリジナルを読めなかった。`given up: …` は、変換中にプロセスが3回終了したことを表す（[トラブルシューティング](../operations/troubleshooting#given-up)） |
 | `convert.retry` | debug | 次世代版を置き換えられなかった（Windows：IIS やウイルス対策ソフトが開いている）。数秒の間に数回やり直し、だめなら `convert.failed` を記録して次のリクエストか棚卸しに任せる |
 | `convert.changed` | info | 変換中にオリジナルが変わった。何も記録していない |
 | `convert.unchanged` | debug | デプロイが同じ内容のオリジナルを書き直した。変換せず次世代版の時刻を合わせた（[記録](./records#deploys)） |

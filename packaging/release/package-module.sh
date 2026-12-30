@@ -193,7 +193,7 @@ for b in "$builds"/*/; do
       install -m 0755 "$w/module.so" "$w/$a/ngx_http_imagenext_module.so"
       install -m 0755 "$w/imagenext-convert" "$w/$a/imagenext-convert"
       install -m 0644 "$w/LICENSE" "$w/$a/LICENSE"
-      sed "s/@NGINX@/${webserver#nginx-}/g; s/@ABI@/$repo/g" "$files/nginx/freebsd/INSTALL.txt" > "$w/$a/INSTALL.txt"
+      sed "s/@NGINX@/${webserver#nginx-}/g; s/@ABI@/${FREEBSD_PKG_ABIS// /, }/g" "$files/nginx/freebsd/INSTALL.txt" > "$w/$a/INSTALL.txt"
       mkdir -p "$stage/in/archives"
       tar --no-xattrs --no-mac-metadata --uid 0 --gid 0 -czf "$stage/in/archives/$a.tar.gz" -C "$w" "$a"
       outname[$rpm]=1
@@ -215,6 +215,7 @@ etc/apache24/modules.d/280_mod_imagenext.conf.sample
 share/licenses/$fbsd/LICENSE
 @dir(root,wheel,0755) /var/db/imagenext
 EOF
+    for abi in $FREEBSD_PKG_ABIS; do
     ssh_ "$FREEBSD_HOST" "cat > $r/manifest" <<EOF
 name: $fbsd
 version: "$fbver"
@@ -229,7 +230,7 @@ EOD
 maintainer: packages@imagenext.net
 www: $HOMEPAGE
 prefix: /usr/local
-abi: "$repo"
+abi: "$abi"
 licenselogic: single
 licenses: [MIT]
 categories: [www]
@@ -252,8 +253,9 @@ EOS
 }
 EOF
     ssh_ "$FREEBSD_HOST" "pkg create -M $r/manifest -p $r/plist -r $r/root -o $r/out"
-    mkdir -p "$stage/in/freebsd/$repo"
-    ssh_ "$FREEBSD_HOST" "cat $r/out/$fbsd-$fbver.pkg" > "$stage/in/freebsd/$repo/$fbsd-$fbver.pkg"
+    mkdir -p "$stage/in/freebsd/$abi"
+    ssh_ "$FREEBSD_HOST" "cat $r/out/$fbsd-$fbver.pkg && rm $r/out/$fbsd-$fbver.pkg" > "$stage/in/freebsd/$abi/$fbsd-$fbver.pkg"
+    done
     ssh_ "$FREEBSD_HOST" "rm -rf $r"
     outname[$fbsd]=1
     continue

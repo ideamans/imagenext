@@ -238,6 +238,10 @@ pub fn proxy_query_suffix(query: &str) -> String {
     let mut prefix: String = encoded.chars().take(12).collect();
     // The prefix becomes a file name: neutralize what file names cannot hold.
     prefix = prefix.replace(['/', '?', ':', '*', '"', '<', '>', '|', '\\'], "_");
+    // A leading dot would make it a hidden file, which is never stored: `?.x` would reach the origin every time.
+    if prefix.starts_with('.') {
+        prefix.replace_range(..1, "_");
+    }
     format!("{{q}}/{prefix}__{}", hex(&Sha1::digest(query.as_bytes())))
 }
 

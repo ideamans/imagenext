@@ -9,7 +9,7 @@ use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU16, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 use bytes::Bytes;
 use http::{HeaderMap, Request, Response, StatusCode};
@@ -479,7 +479,12 @@ async fn answer(st: &OriginState, req: Request<hyper::body::Incoming>) -> Respon
     seen.insert(":path".into(), req.uri().path_and_query().unwrap().to_string());
     seen.insert(":method".into(), req.method().to_string());
     st.seen.lock().unwrap().push(seen);
-    let d = st.delay_ms.load(Ordering::SeqCst);
+    // `delay_ms` slows every path; paths starting with `/slow` always take 700 ms.
+    let d = if req.uri().path().starts_with("/slow") {
+        700
+    } else {
+        st.delay_ms.load(Ordering::SeqCst)
+    };
     if d > 0 {
         tokio::time::sleep(Duration::from_millis(d)).await;
     }
@@ -754,6 +759,81 @@ async fn proxy_large_originals_pass_through() {
     assert!(h.body.is_empty());
 }
 
+/// A copy is fetched under its own lock: slow fetches of other images never delay it (D-07), concurrent
+/// requests for one image ask the origin once, and the lock table empties afterwards.
+#[tokio::test(flavor = "multi_thread")]
+async fn proxy_slow_images_do_not_delay_others() {
+    let (o, addr) = origin().await;
+    o.put("/a.jpg", jpg(), Some("a"), None);
+    o.put("/b.jpg", jpg(), Some("b"), None);
+    for i in 0..128 {
+        o.put(&format!("/slow{i}.jpg"), jpg(), None, None);
+    }
+    let s = proxy(addr, "min_size = \"0\"\n").await;
+    assert_eq!(get(&format!("{}/a.jpg", s.base), CHROME).await.status, 200);
+    let slow: Vec<_> = (0..128)
+        .map(|i| tokio::spawn(get_owned(format!("{}/slow{i}.jpg", s.base))))
+        .collect();
+    tokio::time::sleep(Duration::from_millis(150)).await; // the slow fetches are under way
+    let t = Instant::now();
+    assert_eq!(
+        get(&format!("{}/a.jpg", s.base), CHROME).await.status,
+        200,
+        "a fresh copy"
+    );
+    assert_eq!(
+        get(&format!("{}/b.jpg", s.base), CHROME).await.status,
+        200,
+        "a first fetch"
+    );
+    assert!(t.elapsed() < Duration::from_millis(400), "waited {:?}", t.elapsed());
+    for h in slow {
+        assert_eq!(h.await.unwrap(), 200);
+    }
+    // Concurrent requests for one image not copied yet: the others wait for the first fetch and serve its copy.
+    o.put("/slow-once.jpg", jpg(), None, None);
+    let before = o.hits();
+    let same: Vec<_> = (0..16)
+        .map(|_| tokio::spawn(get_owned(format!("{}/slow-once.jpg", s.base))))
+        .collect();
+    for h in same {
+        assert_eq!(h.await.unwrap(), 200);
+    }
+    assert_eq!(o.hits() - before, 1, "one fetch");
+    assert_eq!(
+        s.app.proxy.as_ref().unwrap().inflight_len(),
+        0,
+        "the lock table empties"
+    );
+}
+
+async fn get_owned(url: String) -> u16 {
+    get(&url, CHROME).await.status.as_u16()
+}
+
+/// A body larger than one write part is stored whole, byte for byte (D-06: written as it arrives).
+#[tokio::test(flavor = "multi_thread")]
+async fn proxy_stores_a_large_body_in_parts() {
+    let (o, addr) = origin().await;
+    let mut body = jpg();
+    body.extend((0..3 * 1024 * 1024 + 123).map(|i| (i % 251) as u8)); // after EOI: ignored by decoders
+    o.put("/large.jpg", body.clone(), Some("l"), None);
+    let s = proxy(addr, "min_size = \"0\"\n").await;
+    let r = get(&format!("{}/large.jpg", s.base), "*/*").await;
+    assert_eq!(r.status, 200);
+    assert_eq!(r.body.len(), body.len());
+    assert!(
+        std::fs::read(s.root.join("large.jpg")).unwrap() == body,
+        "the copy is byte for byte"
+    );
+    let left: Vec<_> = std::fs::read_dir(&s.root)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|n| n.ends_with(".tmp"))
+        .collect();
+    assert!(left.is_empty(), "no temporary file left: {left:?}");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn proxy_pass_through_of_other_requests() {
     let (o, addr) = origin().await;
@@ -871,4 +951,90 @@ async fn proxy_probe() {
         .probe(Duration::from_secs(2))
         .await
         .is_err());
+}
+
+/// `/server-status/x.png` ends like an image, but the origin answers with a page (PATH_INFO): never relayed or stored.
+#[tokio::test]
+async fn proxy_relays_nothing_but_images() {
+    for (reply, why) in [
+        (
+            &b"HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 6\r\nconnection: close\r\n\r\nsecret"[..],
+            "declared",
+        ),
+        (
+            &b"HTTP/1.1 200 OK\r\ncontent-type: application/octet-stream\r\ncontent-length: 6\r\nconnection: close\r\n\r\nsecret"[..],
+            "sniffed",
+        ),
+        (
+            &b"HTTP/1.1 200 OK\r\ncontent-length: 6\r\nconnection: close\r\n\r\nsecret"[..],
+            "no type",
+        ),
+    ] {
+        let s = proxy(raw_origin(reply, false).await, "").await;
+        let r = get(&format!("{}/server-status/x.png", s.base), CHROME).await;
+        assert_eq!(r.status, StatusCode::BAD_GATEWAY, "{why}");
+        assert!(!r.body.windows(6).any(|w| w == b"secret"), "{why}");
+        assert!(!s.root.join("server-status/x.png").exists(), "{why}");
+    }
+    // Passed through (excluded): the declared type decides.
+    let html = b"HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 6\r\nconnection: close\r\n\r\nsecret";
+    let s = proxy(raw_origin(html, false).await, "exclude = [\"x/**\"]\n").await;
+    let r = get(&format!("{}/x/a.png", s.base), CHROME).await;
+    assert_eq!(r.status, StatusCode::BAD_GATEWAY);
+}
+
+#[tokio::test]
+async fn proxy_makes_no_directory_where_a_copy_belongs() {
+    let (o, addr) = origin().await;
+    o.put("/a.jpg", jpg(), Some("\"1\""), None);
+    o.put("/a.jpg/x.jpg", jpg(), Some("\"1\""), None);
+    o.put("/a.jpg.json/x.jpg", jpg(), Some("\"1\""), None);
+    let s = proxy(addr, "").await;
+    for p in ["/a.jpg/x.jpg", "/a.jpg.json/x.jpg"] {
+        let r = get(&format!("{}{p}", s.base), CHROME).await;
+        assert_eq!((r.status.as_u16(), r.body == jpg()), (200, true), "{p}: passed through");
+    }
+    assert!(!s.root.join("a.jpg").exists() && !s.root.join("a.jpg.json").exists());
+    assert_eq!(get(&format!("{}/a.jpg", s.base), CHROME).await.status, 200);
+    assert!(s.root.join("a.jpg").is_file());
+}
+
+/// On a file system that ignores case, another spelling must neither replace nor get the copy; elsewhere the two are
+/// simply two copies.
+#[tokio::test]
+async fn proxy_tells_spellings_apart() {
+    let (o, addr) = origin().await;
+    let mut other = jpg();
+    other.extend_from_slice(b"other");
+    o.put("/up/logo.jpg", jpg(), Some("\"1\""), None);
+    o.put("/up/LOGO.jpg", other.clone(), Some("\"2\""), None);
+    let s = proxy(addr, "").await;
+    let clock = Clock::install(&s);
+    let of = |p: &str| format!("{}/up/{p}", s.base);
+    assert_eq!(get(&of("logo.jpg"), "image/jpeg").await.body, jpg());
+    clock.advance(7200);
+    assert_eq!(get(&of("LOGO.jpg"), "image/jpeg").await.body, other);
+    assert_eq!(get(&of("logo.jpg"), "image/jpeg").await.body, jpg());
+}
+
+#[tokio::test]
+async fn proxy_stores_a_copy_for_a_query_that_starts_with_a_dot() {
+    let (o, addr) = origin().await;
+    o.put("/a.jpg?.x", jpg(), Some("\"1\""), None);
+    let s = proxy(addr, "").await;
+    for _ in 0..2 {
+        assert_eq!(get(&format!("{}/a.jpg?.x", s.base), CHROME).await.status, 200);
+    }
+    assert_eq!(o.hits(), 1);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_fifo_is_not_opened() {
+    let dir = site();
+    let p = std::ffi::CString::new(dir.path().join("html/pipe").to_str().unwrap()).unwrap();
+    assert_eq!(unsafe { libc::mkfifo(p.as_ptr(), 0o644) }, 0);
+    let s = start(dir, LOCAL).await;
+    let r = tokio::time::timeout(Duration::from_secs(10), get(&format!("{}/pipe", s.base), CHROME)).await;
+    assert_eq!(r.expect("answered at once").status, 404);
 }

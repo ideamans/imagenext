@@ -8,8 +8,8 @@
 //                     -a tune=ssimulacra2 -j J
 //   compact : avifenc -q Q -s 0 -d 10 --yuv 444 --cicp 1/1/1 --autotiling \
 //                     -a tune=ssimulacra2 -j J
-//   fast    : avifenc -q Q -s 9 --yuv 420 --cicp 1/13/6 --tilerowslog2 6 \
-//                     --tilecolslog2 6 -a tune=ssimulacra2 -j J
+//   fast    : avifenc -q Q -s 9 --yuv 420 --cicp 1/13/6 --autotiling \
+//                     -a tune=ssimulacra2 -j J
 //
 // Compared with avifenc the intended differences are:
 //   - (16-bit PNG input is passed as 16-bit RGB and encoded at 12 bits for
@@ -28,8 +28,7 @@
 
 int inx_avif_encode(const uint8_t* pixels, int width, int height, int stride,
                     int channels, int src_depth, int quality, int speed, int yuv420,
-                    int depth, int cp, int tc, int mc, int auto_tiling,
-                    int tile_rows_log2, int tile_cols_log2, int jobs,
+                    int depth, int cp, int tc, int mc, int jobs,
                     const uint8_t* icc, size_t icc_size, uint8_t** out,
                     size_t* out_size, char* err, size_t err_size) {
   int ok = 0;
@@ -99,9 +98,7 @@ int inx_avif_encode(const uint8_t* pixels, int width, int height, int stride,
   encoder->maxQuantizer = AVIF_QUANTIZER_WORST_QUALITY;
   encoder->minQuantizerAlpha = AVIF_QUANTIZER_BEST_QUALITY;
   encoder->maxQuantizerAlpha = AVIF_QUANTIZER_WORST_QUALITY;
-  encoder->autoTiling = auto_tiling ? AVIF_TRUE : AVIF_FALSE;
-  encoder->tileRowsLog2 = tile_rows_log2;
-  encoder->tileColsLog2 = tile_cols_log2;
+  encoder->autoTiling = AVIF_TRUE; // never a fixed grid: see encode() in src/avif.rs
 
   res = avifEncoderSetCodecSpecificOption(encoder, "tune", "ssimulacra2");
   if (res != AVIF_RESULT_OK) {

@@ -28,7 +28,7 @@ Builds every package of a revision on its platforms, packages it and hands it to
 |---|---|---|
 | `linux_amd64` | `$AMD64_HOST` | `imagenext-build/static-musl` in docker, `--cpus $AMD64_CPUS` (default 6: the host may share its machine) |
 | `linux_arm64` | this Mac (colima) | the same image, built here |
-| `freebsd_amd64` | `$FREEBSD_HOST` (FreeBSD 15.2) | native cargo; `pkg create` and `pkg repo` also run there |
+| `freebsd_amd64` | `$FREEBSD_HOST` (FreeBSD 14.5) | native cargo; `pkg create` and `pkg repo` also run there |
 | `windows_amd64` | `$WINDOWS_HOST` | native cargo inside `vcvars64.bat` (otherwise CMake picks Strawberry Perl's MinGW gcc) |
 | `darwin_arm64` | this Mac | native cargo (archives only; Homebrew is not done here) |
 | modules | `$AMD64_HOST` (amd64), this Mac (arm64) | Apache: `imagenext-build/module-{debian12,debian13,ubuntu2204,ubuntu2404,alma8,alma9,alma10,al2023}` (arm64 images on this Mac for debian13, ubuntu2404, alma10, al2023); nginx: `modules/nginx/build-in-container.sh` in the distribution's own image; FreeBSD on `$FREEBSD_HOST`: Apache with the ports' `apache24`, nginx with the pkg `nginx` (`modules/nginx/build-freebsd.sh`) |
@@ -83,8 +83,10 @@ $R/verify-all.sh
   package off the site by removing its directory there and running `publish.sh`.
 - A Windows build interrupted halfway can leave a stale codec build script output (`webpmux` not found next time):
   delete `C:\inx-release\target\release\build\imagenext-codec` and build again.
-- FreeBSD packages are built on 15.2, so they need 15.2's libc: release builds should come from the oldest supported
-  15.x (a jail). `FreeBSD:14:*` and `aarch64` are not built.
+- FreeBSD packages are built on 14.5 and packed once per ABI (`FREEBSD_PKG_ABIS`: `FreeBSD:14:amd64` and
+  `FreeBSD:15:amd64`, the same files): a newer FreeBSD runs what an older one built, not the other way round. Until
+  1.0.3 they were built on 15.2 and existed for 15 only. Never build on a newer major release than the oldest listed.
+  `aarch64` is not built.
 - Amazon Linux 2023 has its own rpm directory (`rpm/2023/`, see `../pkgsite/README.md`): the modules' AL2023 builds go
   there, static programs go to every EL release.
 - **Old nginx (1.14 on EL8, 1.18 on Ubuntu 22.04, 1.20 on EL9, 1.22 on Debian 12)**: `modules/nginx/build.rs` turns

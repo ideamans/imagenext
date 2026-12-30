@@ -45,6 +45,13 @@ The cache or state directory is on NFS, SMB or another network file system. Use 
 Use `policy = "webp"`, keep `jobs = 1`, or the AVIF `fast` preset. On shared hosting, convert
 in short slices with `--max-time`. See [Avoiding high load](./#avoiding-high-load).
 
+## `convert.failed` with `given up` {#given-up}
+
+Converting this image ended with the process three times: usually the system ran out of memory (`journalctl -k | grep -i oom`), on
+shared hosting a limit of the host. The original is served and the image is not tried again. Make the image smaller, lower
+`max_pixels`, or give the server more memory; then replace the image, or rebuild the cache with `imagenext-batch reset`.
+Changing a conversion setting also tries it again.
+
 ## SELinux denies access {#selinux-denies-access}
 
 On RHEL-family systems, a module or PHP cannot write the cache, or cannot start the bundled converter, and the

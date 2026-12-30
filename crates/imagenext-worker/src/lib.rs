@@ -24,6 +24,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use imagenext_codec as codec;
+use imagenext_core::attempts;
 use imagenext_core::config::{AvifPreset, IccPolicy, Policy};
 use imagenext_core::disk::DiskGuard;
 use imagenext_core::layout::MARK_SUFFIX;
@@ -511,6 +512,25 @@ impl Worker {
         if let Ok(bytes) = &data {
             record.digest = Some(digest(&self.config, bytes));
         }
+        // Counted before the encoders run, uncounted when `attempt` is dropped: an image that takes the process down
+        // with it (a crash, the out-of-memory killer) is given up after a few deaths instead of retried for ever.
+        let attempt = match &record.digest {
+            Some(key) => match attempts::begin(&self.config.state_dir, rel, key, &self.state_perms) {
+                Ok(a) => Some(a),
+                Err(e) => {
+                    self.log.emit(Event::error(events::FS_ERROR).path(rel).err(&e));
+                    None
+                }
+            },
+            None => None,
+        };
+        let data = match &attempt {
+            Some(a) if a.give_up() => Err(format!(
+                "given up: the conversion ended with its process {} times (a crash, or out of memory)",
+                a.aborted()
+            )),
+            _ => data,
+        };
         let mut variants: Vec<(Format, Vec<u8>)> = Vec::new();
         let mut timings: Vec<(Format, u128)> = Vec::new();
         for &f in self.config.wanted_formats() {
@@ -1187,12 +1207,16 @@ pub fn reset_locked(config: &Config, _lock: &WorkerLock) -> Result<u64> {
         Ok(())
     })?;
     perms::remove_file(&settings::settings_path(&config.state_dir))?;
-    let records = imagenext_core::meta::records_dir(&config.state_dir);
-    if records.exists() {
-        std::fs::remove_dir_all(&records).map_err(|e| Error::Io {
-            path: records.display().to_string(),
-            source: e,
-        })?;
+    for dir in [
+        imagenext_core::meta::records_dir(&config.state_dir),
+        attempts::attempts_dir(&config.state_dir),
+    ] {
+        if dir.exists() {
+            std::fs::remove_dir_all(&dir).map_err(|e| Error::Io {
+                path: dir.display().to_string(),
+                source: e,
+            })?;
+        }
     }
     Ok(removed)
 }

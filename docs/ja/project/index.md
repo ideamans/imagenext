@@ -26,7 +26,6 @@ description: image/next が今提供しているもの、対応するプラッ�
 | | |
 |---|---|
 | Windows のカタログ | winget・Chocolatey・Scoop のパッケージ（それまではインストールスクリプト） |
-| FreeBSD 14 | FreeBSD 14 でビルドしたパッケージ（現在は 15 が必要） |
 | ディストリビューションへの収録 | Debian・Fedora / EPEL・FreeBSD ports への収録と、ソースからの再現可能なビルド |
 
 どのパッケージも単独で動き、組み合わせると機能が増えます（たとえば、モジュールと一緒に `imagenext-batch` を導入すると、

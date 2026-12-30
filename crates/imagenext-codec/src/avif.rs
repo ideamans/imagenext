@@ -13,7 +13,8 @@ pub enum Preset {
     Balanced,
     /// `avifenc -s 0 -d 10 --yuv 444 --cicp 1/1/1 --autotiling` (default jobs: CPU count). Slowest, smallest.
     Compact,
-    /// `avifenc -s 9 --yuv 420 --cicp 1/13/6 --tilerowslog2 6 --tilecolslog2 6` (default jobs 16).
+    /// `avifenc -s 9 --yuv 420 --cicp 1/13/6 --autotiling` (default jobs 16). modernimage's preset asks for
+    /// 64 x 64 tiles instead: larger files at the same speed, and more tiles than aom can pack (see `encode`).
     Fast,
 }
 
@@ -22,8 +23,6 @@ struct Params {
     yuv420: bool,
     depth: i32, // 0 = source depth (8 -> 8, 16 -> 12)
     cicp: (i32, i32, i32),
-    auto_tiling: bool,
-    tile_log2: (i32, i32),
     default_jobs: Option<i32>, // None = CPU count
 }
 
@@ -35,8 +34,6 @@ impl Preset {
                 yuv420: false,
                 depth: 0,
                 cicp: (1, 1, 1),
-                auto_tiling: true,
-                tile_log2: (0, 0),
                 default_jobs: Some(16),
             },
             Preset::Compact => Params {
@@ -44,8 +41,6 @@ impl Preset {
                 yuv420: false,
                 depth: 10,
                 cicp: (1, 1, 1),
-                auto_tiling: true,
-                tile_log2: (0, 0),
                 default_jobs: None,
             },
             Preset::Fast => Params {
@@ -53,8 +48,6 @@ impl Preset {
                 yuv420: true,
                 depth: 0,
                 cicp: (1, 13, 6),
-                auto_tiling: false,
-                tile_log2: (6, 6),
                 default_jobs: Some(16),
             },
         }
@@ -66,6 +59,9 @@ pub const MAX_DIMENSION: usize = 65536;
 
 /// Encodes a decoded still image. `quality` is 0..=100 (avifenc `-q`).
 /// `jobs` 0 selects the preset default.
+///
+/// Every preset uses libavif's automatic tiling, which aims at 8 tiles at most. Never ask for a fixed grid: with
+/// several threads aom crashes above 512 tiles (`MAX_TILES`).
 pub fn encode(image: &Image, preset: Preset, quality: u32, jobs: u32) -> Result<Vec<u8>> {
     let p = preset.params();
     let jobs = if jobs > 0 {
@@ -110,9 +106,6 @@ pub fn encode(image: &Image, preset: Preset, quality: u32, jobs: u32) -> Result<
             p.cicp.0,
             p.cicp.1,
             p.cicp.2,
-            p.auto_tiling as i32,
-            p.tile_log2.0,
-            p.tile_log2.1,
             jobs,
             if icc.is_empty() { ptr::null() } else { icc.as_ptr() },
             icc.len(),
@@ -127,4 +120,32 @@ pub fn encode(image: &Image, preset: Preset, quality: u32, jobs: u32) -> Result<
     }
     // SAFETY: on success the shim returns a malloc'd buffer of out_size bytes.
     Ok(unsafe { ffi::take_buffer(out, out_size) })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// With a fixed 64 x 64 grid, 1500x1500 was 24 x 24 = 576 tiles and crashed with two threads or more.
+    #[test]
+    fn fast_encodes_large_images_with_threads() {
+        let (width, height) = (1500, 1500);
+        let mut s = 1u32;
+        let pixels = (0..width * height * 3)
+            .map(|_| {
+                s = s.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                (s >> 24) as u8
+            })
+            .collect();
+        let image = Image {
+            width,
+            height,
+            channels: 3,
+            bit_depth: 8,
+            pixels,
+            icc: None,
+            notes: Vec::new(),
+        };
+        assert!(encode(&image, Preset::Fast, 50, 16).is_ok());
+    }
 }

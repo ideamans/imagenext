@@ -55,7 +55,7 @@ and bidirectional overrides are written escaped (`\n`, `\r`, `\t`, `\u{1b}`, `\u
 | Event | Level | When |
 |---|---|---|
 | `convert.done` | info | an original was converted (one line per format) |
-| `convert.failed` | warn | the codec failed or the original could not be read |
+| `convert.failed` | warn | the codec failed or the original could not be read; `given up: …` when the conversion ended with its process three times ([troubleshooting](../operations/troubleshooting#given-up)) |
 | `convert.retry` | debug | a variant could not be replaced (Windows: IIS or antivirus holds it open); retried a few times over a few seconds, then `convert.failed` and left for the next request or inventory |
 | `convert.changed` | info | the original changed during conversion; nothing recorded |
 | `convert.unchanged` | debug | a deploy rewrote the original with the same contents: variants re-stamped, not converted ([records](./records#deploys)) |

@@ -38,7 +38,7 @@ sudo dnf install imagenext-batch
 
 ## FreeBSD
 
-FreeBSD 15 (amd64). As root:
+FreeBSD 14 and 15 (amd64). As root:
 
 ```sh
 mkdir -p /usr/local/etc/pkg/repos /usr/local/etc/pkg/keys

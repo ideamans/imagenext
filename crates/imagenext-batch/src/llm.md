@@ -39,7 +39,7 @@ configuration / state.mismatch / cache.layout · 3 another run or imagenext-watc
 - `<root>/imagenext/…` variants and empty `.none` marks; they carry the original's mtime.
 - `<state_dir>` (default `/var/lib/imagenext/<site>/state`, `<site>` = root path with `-`;
   a non-root user who cannot create it uses `~/.local/state/imagenext/<site>/state`): `settings`, `records/` (LMDB), `worker.lock`,
-  `slots/`, `last-run.json`. Never inside the served tree.
+  `slots/`, `attempts/`, `last-run.json`. Never inside the served tree.
 
 ## Pitfalls
 
@@ -83,3 +83,9 @@ configuration / state.mismatch / cache.layout · 3 another run or imagenext-watc
   (auth_basic, Require, IP lists, IIS URL Authorization, an application login) in `exclude`: nginx's regex location
   beats a plain prefix location and IIS rewrites before authorization, so a variant could skip the protection.
   The rules also deny direct `/imagenext/…` requests.
+
+## Not recommended
+
+Large servers, and sites where an unspecified number of people can upload images (social networks, forums, image hosting):
+one 1-2 MB PNG can take about 2 GB of memory to convert within the default limits. Say so before proposing an installation there. For
+uploads from a few known people: `exclude = ["uploads/**"]`. Details: https://www.imagenext.net/en/operations/security-notes
