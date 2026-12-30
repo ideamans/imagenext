@@ -155,6 +155,75 @@ pub fn open_dir_for_root(path: &Path) -> io::Result<File> {
     }
 }
 
+/// Opens the file `path` (absolute) for root to append to it, creating it with `mode`. The directory is opened as
+/// [`open_dir_for_root`] does. A symbolic link in the file's place is followed only when root placed it (`/dev/stdout`),
+/// and a file with several links is refused: the directory's owner could have linked it to a file of root's.
+pub fn open_append_for_root(path: &Path, mode: u32) -> io::Result<File> {
+    let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "not a file path"));
+    };
+    let dir = open_dir_for_root(parent)?;
+    let name = cstr(name.as_bytes())?;
+    let flags = libc::O_WRONLY
+        | libc::O_APPEND
+        | libc::O_CREAT
+        | libc::O_NOFOLLOW
+        | libc::O_CLOEXEC
+        | libc::O_NONBLOCK
+        | libc::O_NOCTTY;
+    let existed = lstat_at(&dir, &name).ok();
+    // SAFETY: a valid directory descriptor and a NUL-terminated name; the mode is passed as open(2) expects.
+    let fd = unsafe { libc::openat(dir.as_raw_fd(), name.as_ptr(), flags, mode as libc::c_uint) };
+    if fd < 0 {
+        let e = io::Error::last_os_error();
+        let Some(st) = existed.filter(|st| st.st_mode & libc::S_IFMT == libc::S_IFLNK) else {
+            return Err(e);
+        };
+        let holder = dir.metadata()?;
+        if st.st_uid != 0 || holder.uid() != 0 || holder.mode() & 0o022 != 0 {
+            return Err(untrusted(path, &read_link_at(&dir, &name)?));
+        }
+        return std::fs::OpenOptions::new().append(true).create(true).open(path);
+    }
+    // SAFETY: a fresh descriptor.
+    let f = unsafe { File::from_raw_fd(fd) };
+    let md = f.metadata()?;
+    if md.is_file() && md.nlink() != 1 {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            format!(
+                "{}: refusing to write to a file with several hard links",
+                path.display()
+            ),
+        ));
+    }
+    if existed.is_none() {
+        // Whatever the umask.
+        let _ = f.set_permissions(std::fs::Permissions::from_mode(mode));
+    }
+    Ok(f)
+}
+
+/// Removes `name` from the open directory (a symbolic link itself, never its target).
+pub fn unlink_at(dir: &File, name: &OsStr) -> io::Result<()> {
+    let n = cstr(name.as_bytes())?;
+    // SAFETY: a valid directory descriptor and a NUL-terminated name.
+    match unsafe { libc::unlinkat(dir.as_raw_fd(), n.as_ptr(), 0) } {
+        0 => Ok(()),
+        _ => Err(io::Error::last_os_error()),
+    }
+}
+
+/// Renames within the open directory.
+pub fn rename_at(dir: &File, from: &OsStr, to: &OsStr) -> io::Result<()> {
+    let (a, b) = (cstr(from.as_bytes())?, cstr(to.as_bytes())?);
+    // SAFETY: a valid directory descriptor and NUL-terminated names.
+    match unsafe { libc::renameat(dir.as_raw_fd(), a.as_ptr(), dir.as_raw_fd(), b.as_ptr()) } {
+        0 => Ok(()),
+        _ => Err(io::Error::last_os_error()),
+    }
+}
+
 /// Resolves `path` component by component from `/`, holding a descriptor at each step (a component renamed
 /// afterwards changes nothing). `strict`: only root's links in root's directories are followed.
 fn walk(path: &Path, strict: bool) -> io::Result<File> {
@@ -311,6 +380,37 @@ mod tests {
         let mut names: Vec<_> = entries(&dir).unwrap().into_iter().map(|c| c.into_bytes()).collect();
         names.sort();
         assert_eq!(names, vec![b"d".to_vec(), b"l".to_vec()]);
+    }
+
+    #[test]
+    fn root_appends_to_no_planted_link() {
+        use std::io::Write;
+        let t = tempfile::tempdir().unwrap();
+        let d = std::fs::canonicalize(t.path()).unwrap();
+        // Another user's directory (this test's; as root, give it away).
+        if crate::perms::is_root() {
+            std::os::unix::fs::chown(&d, Some(12345), None).unwrap();
+        }
+        let log = d.join("a.log");
+        for _ in 0..2 {
+            open_append_for_root(&log, 0o660).unwrap().write_all(b"x").unwrap();
+        }
+        assert_eq!(std::fs::read(&log).unwrap(), b"xx");
+        assert_eq!(std::fs::metadata(&log).unwrap().mode() & 0o777, 0o660);
+        let target = d.join("target");
+        std::fs::write(&target, b"root's").unwrap();
+        std::os::unix::fs::symlink(&target, d.join("s.log")).unwrap();
+        std::os::unix::fs::symlink(d.join("missing"), d.join("m.log")).unwrap();
+        std::fs::hard_link(&target, d.join("h.log")).unwrap();
+        for n in ["s.log", "m.log", "h.log"] {
+            let e = open_append_for_root(&d.join(n), 0o660).unwrap_err();
+            assert_eq!(e.kind(), io::ErrorKind::PermissionDenied, "{n}: {e}");
+        }
+        assert!(!d.join("missing").exists());
+        let dir = open_nofollow(&d, true).unwrap();
+        rename_at(&dir, OsStr::new("s.log"), OsStr::new("s.log.1")).unwrap();
+        unlink_at(&dir, OsStr::new("s.log.1")).unwrap();
+        assert_eq!(std::fs::read(&target).unwrap(), b"root's");
     }
 
     #[test]

@@ -501,6 +501,10 @@ fn strip_internal(mut r: Response<RespBody>, debug_header: bool) -> Response<Res
 }
 
 fn open(path: &Path) -> Option<(std::fs::File, std::fs::Metadata)> {
+    // Before opening: opening a FIFO waits for a writer, and would hold this thread for ever.
+    if !std::fs::metadata(path).ok()?.is_file() {
+        return None;
+    }
     let f = std::fs::File::open(path).ok()?;
     let md = f.metadata().ok()?;
     md.is_file().then_some((f, md))

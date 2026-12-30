@@ -404,37 +404,113 @@ pub struct AtomicWrite<'a> {
 /// sets its mode, group and time, then renames it into place. The directory
 /// must exist.
 pub fn write_atomic(path: &Path, w: AtomicWrite<'_>) -> Result<()> {
-    let dir = path.parent().unwrap_or(Path::new("."));
-    let tmp = temp_name(dir, path);
-    let written = (|| -> std::io::Result<()> {
-        let mut f = create_new_nofollow(&tmp)?;
-        f.write_all(w.bytes)?;
-        apply_file(&f, w.perms.file_mode, w.perms.gid)?;
-        if let Some(t) = w.modified {
-            f.set_modified(t)?;
-        }
-        Ok(())
-    })();
-    if let Err(e) = written {
-        let _ = std::fs::remove_file(&tmp);
-        return Err(Error::io(&tmp, e));
+    let mut t = TempFile::create(path)?;
+    t.write_all(w.bytes)?;
+    t.commit(w.perms, w.modified, w.on_retry)
+}
+
+/// A temporary file next to `path`, filled in parts (an origin's body as it arrives), then renamed into place
+/// by [`TempFile::commit`]. Dropped without a commit, it is removed.
+pub struct TempFile {
+    path: PathBuf,
+    tmp: PathBuf,
+    file: Option<File>,
+}
+
+impl TempFile {
+    /// Creates the temporary file (exclusively, not following a link). The directory must exist.
+    pub fn create(path: &Path) -> Result<TempFile> {
+        let dir = path.parent().unwrap_or(Path::new("."));
+        let tmp = temp_name(dir, path);
+        let file = create_new_nofollow(&tmp).map_err(|e| Error::io(&tmp, e))?;
+        Ok(TempFile {
+            path: path.to_path_buf(),
+            tmp,
+            file: Some(file),
+        })
     }
-    let mut attempt = 0;
-    loop {
-        match std::fs::rename(&tmp, path) {
-            Ok(()) => return Ok(()),
-            Err(e) if cfg!(windows) && attempt < RENAME_RETRIES.len() && retryable(&e) => {
-                let wait = RENAME_RETRIES[attempt];
-                if let Some(f) = w.on_retry {
-                    f(&e, wait);
+
+    pub fn write_all(&mut self, bytes: &[u8]) -> Result<()> {
+        let f = self.file.as_mut().expect("open until commit");
+        f.write_all(bytes).map_err(|e| Error::io(&self.tmp, e))
+    }
+
+    /// True when the file at `path` already holds exactly these bytes (compared in parts, never read whole).
+    pub fn same_as_target(&mut self) -> bool {
+        use std::io::Read;
+        let Some(f) = self.file.as_ref() else { return false };
+        let Ok(mut old) = File::open(&self.path) else {
+            return false;
+        };
+        let (Ok(a), Ok(b)) = (f.metadata(), old.metadata()) else {
+            return false;
+        };
+        if a.len() != b.len() {
+            return false;
+        }
+        let Ok(mut new) = File::open(&self.tmp) else {
+            return false;
+        };
+        let (mut x, mut y) = (vec![0u8; 64 * 1024], vec![0u8; 64 * 1024]);
+        loop {
+            let n = match new.read(&mut x) {
+                Ok(n) => n,
+                Err(_) => return false,
+            };
+            if n == 0 {
+                return true;
+            }
+            if old.read_exact(&mut y[..n]).is_err() || x[..n] != y[..n] {
+                return false;
+            }
+        }
+    }
+
+    /// Sets mode, group and time, then renames the file into place (retried on Windows, see [`RENAME_RETRIES`]).
+    pub fn commit(
+        mut self,
+        perms: Perms,
+        modified: Option<SystemTime>,
+        on_retry: Option<&RetryHook<'_>>,
+    ) -> Result<()> {
+        let f = self.file.take().expect("open until commit");
+        let applied = (|| -> std::io::Result<()> {
+            apply_file(&f, perms.file_mode, perms.gid)?;
+            if let Some(t) = modified {
+                f.set_modified(t)?;
+            }
+            Ok(())
+        })();
+        drop(f);
+        if let Err(e) = applied {
+            return Err(Error::io(&self.tmp, e));
+        }
+        let mut attempt = 0;
+        loop {
+            match std::fs::rename(&self.tmp, &self.path) {
+                Ok(()) => {
+                    self.tmp = PathBuf::new(); // nothing left to remove
+                    return Ok(());
                 }
-                std::thread::sleep(wait);
-                attempt += 1;
+                Err(e) if cfg!(windows) && attempt < RENAME_RETRIES.len() && retryable(&e) => {
+                    let wait = RENAME_RETRIES[attempt];
+                    if let Some(f) = on_retry {
+                        f(&e, wait);
+                    }
+                    std::thread::sleep(wait);
+                    attempt += 1;
+                }
+                Err(e) => return Err(Error::io(&self.path, e)),
             }
-            Err(e) => {
-                let _ = std::fs::remove_file(&tmp);
-                return Err(Error::io(path, e));
-            }
+        }
+    }
+}
+
+impl Drop for TempFile {
+    fn drop(&mut self) {
+        self.file.take();
+        if !self.tmp.as_os_str().is_empty() {
+            let _ = std::fs::remove_file(&self.tmp);
         }
     }
 }
@@ -517,6 +593,34 @@ fn free_space_of(_p: &Path) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_temp_file_is_filled_in_parts_and_compared_without_reading_whole() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("a.jpg");
+        let mut t = TempFile::create(&p).unwrap();
+        t.write_all(b"abc").unwrap();
+        t.write_all(b"def").unwrap();
+        assert!(!t.same_as_target(), "no target yet");
+        t.commit(Perms::inherit(), None, None).unwrap();
+        assert_eq!(std::fs::read(&p).unwrap(), b"abcdef");
+        let mut t = TempFile::create(&p).unwrap();
+        t.write_all(b"abcdef").unwrap();
+        assert!(t.same_as_target());
+        let mut u = TempFile::create(&p).unwrap();
+        u.write_all(b"abcdeX").unwrap();
+        assert!(!u.same_as_target(), "same length, other bytes");
+        drop((t, u));
+        let left: Vec<_> = std::fs::read_dir(d.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(
+            left,
+            vec![std::ffi::OsString::from("a.jpg")],
+            "dropped temp files are removed"
+        );
+    }
 
     #[cfg(unix)]
     #[test]

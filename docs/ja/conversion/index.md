@@ -30,7 +30,7 @@ image/next は libwebp 1.6.0、libavif 1.4.1、aom 3.13.2 を、版を固定し�
 | WebP、GIF | `gif2webp -mt` |
 | AVIF `balanced` | `avifenc -q Q -s 6 --yuv 444 --cicp 1/1/1 --autotiling -a tune=ssimulacra2` |
 | AVIF `compact` | `avifenc -q Q -s 0 -d 10 --yuv 444 --cicp 1/1/1 --autotiling -a tune=ssimulacra2` |
-| AVIF `fast` | `avifenc -q Q -s 9 --yuv 420 --cicp 1/13/6 --tilerowslog2 6 --tilecolslog2 6 -a tune=ssimulacra2` |
+| AVIF `fast` | `avifenc -q Q -s 9 --yuv 420 --cicp 1/13/6 --autotiling -a tune=ssimulacra2` |
 
 JPEG のデコーダが異なるため、出力はこれらのツールに近いものの、バイト単位で同じではありません。
 [画質と同等性](./quality) を参照してください。
@@ -52,6 +52,7 @@ JPEG のデコーダが異なるため、出力はこれらのツールに近い
 | `--nclx 1/1/1`、`-a tune=11` | `--cicp 1/1/1`、`-a tune=ssimulacra2`：libavif 1.4 での名前で書いた同じ設定 |
 | `-j 16` | `avif` → `threads`（`0` のとき `balanced` と `fast` は 16、`compact` は CPU の数） |
 | 最大圧縮型に `--autotiling` はない | `compact` は `--autotiling` を加えます。大きな画像をタイルに分け、並列に符号化できるようにするためです |
+| 最速圧縮型の `--tilerowslog2 6 --tilecolslog2 6` | `fast` では `--autotiling` を使う。最大 64×64 のタイルに分割しても速くならず、ファイルが大きくなるうえ、512 個を超えると aom が異常終了するため |
 | 最速圧縮型に色の指定はない | `--cicp 1/13/6`。指定がないときに avifenc が選ぶ値です |
 
 ## メタデータ

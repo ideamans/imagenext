@@ -328,7 +328,13 @@ impl Logger {
                 let _ = writeln!(std::io::stderr(), "{line}");
             }
             Sink::File { path, max_bytes, keep } => {
-                let _ = append_rotating(path, &line, *max_bytes, *keep);
+                if let Err(e) = append_rotating(path, &line, *max_bytes, *keep) {
+                    // Once per process: a log that cannot be written must not go unnoticed, nor flood stderr.
+                    static TOLD: std::sync::Once = std::sync::Once::new();
+                    TOLD.call_once(|| {
+                        let _ = writeln!(std::io::stderr(), "imagenext: log.file {}: {e}", path.display());
+                    });
+                }
             }
             Sink::Callback(f) => f(ev.level, &line),
             Sink::Memory(v) => v.lock().unwrap().push(line),
@@ -427,11 +433,46 @@ fn append_rotating(path: &Path, line: &str, max_bytes: u64, keep: u32) -> std::i
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
+    #[cfg(unix)]
+    if crate::perms::is_root() {
+        return append_as_root(path, line, max_bytes, keep);
+    }
     let len = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
-    if len > 0 && len + line.len() as u64 + 1 > max_bytes {
+    if must_rotate(len, line, max_bytes) {
         rotate(path, keep);
     }
     let mut f: File = open_log(path)?;
+    f.write_all(format!("{line}\n").as_bytes())
+}
+
+fn must_rotate(len: u64, line: &str, max_bytes: u64) -> bool {
+    len > 0 && len + line.len() as u64 + 1 > max_bytes
+}
+
+/// [`append_rotating`] for root. The log's directory may belong to the web server's user, who could put a symbolic or
+/// hard link to a file of root's in the log's place: everything goes through the open directory, and such a link is an
+/// error ([`crate::safefs::open_append_for_root`]).
+#[cfg(unix)]
+fn append_as_root(path: &Path, line: &str, max_bytes: u64, keep: u32) -> std::io::Result<()> {
+    use crate::safefs;
+    let path = std::path::absolute(path)?;
+    let mut f = safefs::open_append_for_root(&path, 0o660)?;
+    let md = f.metadata()?;
+    if md.is_file() && must_rotate(md.len(), line, max_bytes) {
+        let (Some(dir), Some(name)) = (path.parent(), path.file_name()) else {
+            return Err(std::io::ErrorKind::InvalidInput.into());
+        };
+        let dir = safefs::open_dir_for_root(dir)?;
+        let nth = |n: u32| match n {
+            0 => PathBuf::from(name),
+            n => numbered(Path::new(name), n),
+        };
+        let _ = safefs::unlink_at(&dir, nth(keep).as_os_str());
+        for n in (0..keep).rev() {
+            let _ = safefs::rename_at(&dir, nth(n).as_os_str(), nth(n + 1).as_os_str());
+        }
+        f = safefs::open_append_for_root(&path, 0o660)?;
+    }
     f.write_all(format!("{line}\n").as_bytes())
 }
 

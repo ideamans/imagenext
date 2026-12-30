@@ -197,7 +197,7 @@ etc/newsyslog.conf.d/$pkg.conf"
   r=$(ssh_ "$FREEBSD_HOST" 'mktemp -d /tmp/inxpkg.XXXXXX')
   tar --no-xattrs --no-mac-metadata --uid 0 --gid 0 -cf - -C "$fb" . | ssh_ "$FREEBSD_HOST" "mkdir $r/root $r/out && tar -xpf - -C $r/root"
   printf '%s\n' "$plist" | ssh_ "$FREEBSD_HOST" "cat > $r/plist"
-  abi=$(ssh_ "$FREEBSD_HOST" 'pkg config abi')
+  for abi in $FREEBSD_PKG_ABIS; do
   ssh_ "$FREEBSD_HOST" "cat > $r/manifest" <<EOF
 name: $pkg
 version: "$fbver"
@@ -218,7 +218,8 @@ categories: [graphics]
 EOF
   ssh_ "$FREEBSD_HOST" "pkg create -M $r/manifest -p $r/plist -r $r/root -o $r/out"
   mkdir -p "$stage/freebsd/$abi"
-  ssh_ "$FREEBSD_HOST" "cat $r/out/$pkg-$fbver.pkg" > "$stage/freebsd/$abi/$pkg-$fbver.pkg"
+  ssh_ "$FREEBSD_HOST" "cat $r/out/$pkg-$fbver.pkg && rm $r/out/$pkg-$fbver.pkg" > "$stage/freebsd/$abi/$pkg-$fbver.pkg"
+  done
   ssh_ "$FREEBSD_HOST" "rm -rf $r"
 else
   missing+=(freebsd_amd64)

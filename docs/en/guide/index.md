@@ -61,6 +61,9 @@ Each form has its own documentation, from overview to operations; start at [Choo
 
 - **Not for distributed systems.** image/next targets one server with a local file system. A cache
   shared by several servers over NFS / SMB / EFS is not supported.
+- **Not for large servers, nor for sites where anyone can upload images.** Conversion uses the memory and CPU of the
+  server that serves the site, and an uploaded image can be made to use a lot of both. See
+  [Security notes](../operations/security-notes).
 - **Not an image resizing service.** It converts formats; it does not resize or crop.
 - **Not for CDNs that ignore `Vary`.** See [CDNs and Vary](./cdn).
 

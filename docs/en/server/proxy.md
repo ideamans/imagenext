@@ -27,6 +27,9 @@ document root. Put it between the CDN and the origin, for image paths.
    unchanged. Requests for anything that is not an image (no extension in `extensions`) get `404` and never reach the
    origin: send only image paths to the proxy (the CDN sends the rest to the origin). An origin often trusts its
    proxies more than the internet, so relaying every path would open it to anyone.
+7. Only images are relayed. A `200` whose `Content-Type` is not `image/*` (a page under an image's name) is an origin error (`502`, or
+   the copy if there is one). Without a type, or with `application/octet-stream`, the first bytes must be an image's.
+   A path below another image (`/a.png/x.png`) is passed through, never stored or converted.
 
 Next: [Getting started](./get-started).
 
@@ -97,7 +100,7 @@ Every response of the server says `X-Content-Type-Options: nosniff`.
 
 ## When the origin fails
 
-An error is a response other than `200` / `304` / `404` / `401` / `403` / `410`, a refused connection, or no answer within
+An error is a `200` that is not an image, a response other than `200` / `304` / `404` / `401` / `403` / `410`, a refused connection, or no answer within
 `origin_timeout`.
 
 | | The proxy has a copy | It has none |

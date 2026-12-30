@@ -26,7 +26,6 @@ Packages sharing a cache agree on its layout, not on a release: see [Upgrades](.
 | | |
 |---|---|
 | Windows catalogs | winget, Chocolatey and Scoop packages (until then, the install script) |
-| FreeBSD 14 | packages built on FreeBSD 14 (today they need 15) |
 | Upstream distributions | inclusion in Debian, Fedora / EPEL and FreeBSD ports, with reproducible builds from source |
 
 Every package works on its own; combining them adds features (for example, `imagenext-batch` next to a

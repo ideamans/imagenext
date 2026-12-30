@@ -702,3 +702,48 @@ fn a_rewritten_original_without_a_digest_still_leads_to_the_sweep() {
     assert_eq!(w.restamp_sweep().unwrap(), Some(1), "b.jpg");
     assert_eq!(fake.calls(), 3, "only a.jpg was converted again");
 }
+
+/// A process that dies in the encoder (a crash, the out-of-memory killer) leaves the count written before: after
+/// three deaths the image gets a mark, so nothing tries it again. The deaths are real processes (this test's binary).
+#[test]
+fn an_image_that_kills_the_process_is_given_up() {
+    const VAR: &str = "INX_TEST_DIE_IN";
+    let open = |dir: &Path, f: Fake| {
+        let text =
+            "root = \"html\"\nstate_dir = \"state\"\nrecords_map_size_mb = 16\nmin_free = \"0\"\nmin_size = \"0\"\n";
+        let config = Config::parse(Form::Batch, text, dir, &Platform::current()).unwrap();
+        Worker::open(config).unwrap().with_encoder(f)
+    };
+    if let Some(dir) = std::env::var_os(VAR) {
+        let _ = open(Path::new(&dir), Fake::new(|_, _| std::process::exit(99))).convert(&rel("img/a.jpg"));
+        unreachable!("the encoder ends the process");
+    }
+    let s = site("");
+    let dir = s._dir.path();
+    let die = || {
+        std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "an_image_that_kills_the_process_is_given_up"])
+            .env(VAR, dir)
+            .output()
+            .unwrap()
+            .status
+            .code()
+    };
+    for _ in 0..3 {
+        assert_eq!(die(), Some(99));
+        assert!(!s.cache("img/a.jpg.webp.none").exists());
+    }
+    let fake = Fake::sizes(10, 10);
+    let r = record(open(dir, fake.clone()).convert(&rel("img/a.jpg")).unwrap());
+    assert!(
+        matches!(&r.webp, Some(Outcome::Failed { reason }) if reason.contains("3 times")),
+        "{r:?}"
+    );
+    assert_eq!(fake.calls(), 0);
+    assert!(s.cache("img/a.jpg.webp.none").exists());
+    assert_eq!(std::fs::read_dir(dir.join("state/attempts")).unwrap().count(), 0);
+    // A replaced image is tried as usual.
+    s.replace_at("img/a.jpg", 1000, 1_700_000_100);
+    record(open(dir, fake.clone()).convert(&rel("img/a.jpg")).unwrap());
+    assert_eq!(fake.calls(), 1);
+}

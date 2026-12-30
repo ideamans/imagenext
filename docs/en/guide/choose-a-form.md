@@ -8,6 +8,11 @@ description: Which image/next form to use, depending on what your hosting lets y
 Every form serves the same variants from the same cache; they differ in **who decides, who serves and who
 converts**, and therefore in what they need from your hosting.
 
+::: warning Not recommended for every site
+image/next is made for small sites on one server. It is not recommended on large servers, nor on sites where an
+unspecified number of people can upload images, whatever the form: see [Security notes](../operations/security-notes).
+:::
+
 ::: tip Try it first
 On Linux, FreeBSD or macOS, the install script puts `imagenext-batch` in place without root, and `--root` converts a
 directory of images with the default settings (the variants go to `./public/imagenext`; the originals are not touched):

@@ -26,7 +26,9 @@ the manual is at [www.imagenext.net/en/](https://www.imagenext.net/en/) (sources
 | [`imagenext-core`](crates/imagenext-core) | Configuration, cache layout, optional records, serve decision, conversion slots |
 | [`imagenext-worker`](crates/imagenext-worker) | Conversion (also after a response), adoption, batch, reset |
 
-image/next targets small sites on a single server with a local file system.
+image/next targets small sites on a single server with a local file system. **It is not recommended on large servers,
+nor on sites where an unspecified number of people can upload images** (social networks, forums, image hosting): see
+[Security notes](https://www.imagenext.net/en/operations/security-notes).
 Every form understands the same settings, written in its host's own syntax (TOML for watch, the batch and the server,
 directives for Apache, a block for nginx, an array for PHP): see [Configuration](https://www.imagenext.net/en/reference/configuration).
 

@@ -15,6 +15,8 @@
 //! * The validators and the fetch time of each copy are kept in
 //!   `<state_dir>/origin/<rel>.json`, so a restart does not revalidate
 //!   everything.
+//! * A fetched body is written to a temporary file as it arrives, then renamed into place; a request waits only
+//!   for a fetch of the same copy (one lock per copy, taken after the fresh / remembered checks).
 //! * No cookies, no `Authorization` go to the origin. Requests that are not
 //!   images we convert pass through unchanged and are not stored.
 
@@ -26,13 +28,14 @@ use bytes::Bytes;
 use http::header::{self, HeaderMap, HeaderName, HeaderValue};
 use http::{Method, Request, Response, StatusCode};
 use http_body_util::{BodyExt, Empty, Limited};
+use hyper::body::Incoming;
 use hyper_util::client::legacy::connect::HttpConnector;
 use hyper_util::client::legacy::Client;
 use hyper_util::rt::TokioExecutor;
 use imagenext_core::config::Origin;
 use imagenext_core::layout::proxy_query_suffix;
 use imagenext_core::log::{events, Event};
-use imagenext_core::perms::{self, AtomicWrite, Perms};
+use imagenext_core::perms::{self, AtomicWrite, Perms, TempFile};
 use imagenext_core::{Config, Error, RelPath};
 use serde::{Deserialize, Serialize};
 
@@ -45,7 +48,8 @@ pub type Clock = Arc<dyn Fn() -> SystemTime + Send + Sync>;
 
 /// Largest origin error body kept for `error_cache`.
 const ERROR_BODY_LIMIT: usize = 64 * 1024;
-const STRIPES: usize = 64;
+/// An origin's body is written to the copy's temporary file in parts of about this size: a fetch holds no more in memory.
+const WRITE_CHUNK: usize = 1024 * 1024;
 
 /// Logged (warn) when the origin fails: no connection, a timeout, or a status
 /// other than 200 / 304 / 404 for an image.
@@ -58,6 +62,10 @@ pub struct CopyMeta {
     pub last_modified: Option<String>,
     /// Unix seconds of the last fetch or revalidation.
     pub fetched: u64,
+    /// The copy's path as requested. Where the file system ignores case (Windows, macOS), `LOGO.jpg` finds the
+    /// copy of `logo.jpg`, which may be another image on the origin. Missing in copies made before 1.0.4.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
 }
 
 /// An origin response replayed for `error_cache`.
@@ -85,7 +93,8 @@ pub struct Proxy {
     revalidate: Duration,
     client: HttpsClient,
     errors: Mutex<HashMap<String, Remembered>>,
-    stripes: Vec<tokio::sync::Mutex<()>>,
+    /// One lock per copy being fetched (key: the copy's path), held while the origin is asked.
+    inflight: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     clock: Mutex<Clock>,
     user_agent: String,
 }
@@ -114,7 +123,7 @@ impl Proxy {
             origin,
             client,
             errors: Mutex::new(HashMap::new()),
-            stripes: (0..STRIPES).map(|_| tokio::sync::Mutex::new(())).collect(),
+            inflight: Mutex::new(HashMap::new()),
             clock: Mutex::new(Arc::new(SystemTime::now)),
             user_agent: format!("imagenext-server/{}", env!("CARGO_PKG_VERSION")),
         })
@@ -180,11 +189,30 @@ impl Proxy {
         self.errors.lock().unwrap().remove(key);
     }
 
-    fn stripe(&self, key: &str) -> &tokio::sync::Mutex<()> {
-        let h = key
-            .bytes()
-            .fold(0usize, |h, b| h.wrapping_mul(31).wrapping_add(b as usize));
-        &self.stripes[h % STRIPES]
+    /// Waits until no other request fetches `key`, then holds it. Requests for other copies never wait.
+    async fn lock_key(&self, key: &str) -> KeyGuard<'_> {
+        let m = self
+            .inflight
+            .lock()
+            .unwrap()
+            .entry(key.to_string())
+            .or_default()
+            .clone();
+        // The guard exists before the wait: a request dropped while waiting still cleans the table.
+        let mut g = KeyGuard {
+            proxy: self,
+            key: key.to_string(),
+            m: m.clone(),
+            held: None,
+        };
+        g.held = Some(m.lock_owned().await);
+        g
+    }
+
+    /// Number of keys in the fetch table (tests).
+    #[doc(hidden)]
+    pub fn inflight_len(&self) -> usize {
+        self.inflight.lock().unwrap().len()
     }
 
     /// `GET <origin>/` for `check`: the status, or why there is none.
@@ -206,6 +234,25 @@ impl Proxy {
             .uri(url)
             .header(header::HOST, &self.host)
             .header(header::USER_AGENT, &self.user_agent)
+    }
+}
+
+/// The lock of one copy; leaving it removes the key from the table when no one else waits for it.
+struct KeyGuard<'a> {
+    proxy: &'a Proxy,
+    key: String,
+    m: Arc<tokio::sync::Mutex<()>>,
+    held: Option<tokio::sync::OwnedMutexGuard<()>>,
+}
+
+impl Drop for KeyGuard<'_> {
+    fn drop(&mut self) {
+        self.held.take();
+        let mut map = self.proxy.inflight.lock().unwrap();
+        // Clones are taken under the table's lock: 2 = the table and this guard, nobody waiting.
+        if Arc::strong_count(&self.m) == 2 {
+            map.remove(&self.key);
+        }
     }
 }
 
@@ -336,6 +383,59 @@ fn looks_like_image(app: &App, path: &str) -> bool {
     }
 }
 
+/// Whether a directory of the path is named like an image (`/a.png/x.png`), or like the validators kept for one
+/// (`a.png.json`): storing a copy there would make a directory where the copy of `/a.png` belongs. Such
+/// paths (a script that takes the rest of the path as an argument, `/a.jpg/w400.jpg`) are passed through, not stored.
+fn under_an_image(app: &App, rel: &RelPath) -> bool {
+    let is_image = |s: &str| s.rsplit_once('.').is_some_and(|(_, e)| app.cfg.is_image_extension(e));
+    rel.as_str()
+        .rsplit('/')
+        .skip(1)
+        .any(|s| is_image(s) || s.strip_suffix(".json").is_some_and(is_image))
+}
+
+/// What an origin's `Content-Type` says about a response to an image's URL.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+enum Kind {
+    Image,
+    /// None, or one that object stores send for anything (`application/octet-stream`): look at the bytes.
+    Unknown,
+    /// HTML, JSON, text…: never relayed.
+    Other,
+}
+
+/// `/server-status/x.png` ends like an image, yet many origins answer it with the page `/server-status`: only the
+/// response tells.
+fn kind(h: &HeaderMap) -> Kind {
+    let Some(v) = h.get(header::CONTENT_TYPE) else {
+        return Kind::Unknown;
+    };
+    let t = v.to_str().unwrap_or("").split(';').next().unwrap_or("").trim();
+    if t.get(..6).is_some_and(|p| p.eq_ignore_ascii_case("image/")) {
+        Kind::Image
+    } else if t.is_empty()
+        || ["application/octet-stream", "binary/octet-stream"]
+            .iter()
+            .any(|x| t.eq_ignore_ascii_case(x))
+    {
+        Kind::Unknown
+    } else {
+        Kind::Other
+    }
+}
+
+/// The first bytes of an image a browser shows.
+fn looks_like_image_bytes(b: &[u8]) -> bool {
+    b.starts_with(b"\xff\xd8\xff")
+        || b.starts_with(b"\x89PNG\r\n\x1a\n")
+        || b.starts_with(b"GIF8")
+        || b.starts_with(b"RIFF")
+        || b.starts_with(b"BM")
+        || b.get(4..8) == Some(b"ftyp")
+}
+
+const NOT_AN_IMAGE: &str = "the origin did not answer with an image";
+
 /// A request for something other than an image: `404`, never relayed to the origin.
 fn not_an_image(app: &App, path: &str, head: bool) -> Response<RespBody> {
     app.log.emit(
@@ -370,6 +470,9 @@ pub async fn handle(app: &'static App, req: Request<hyper::body::Incoming>) -> R
     if base.as_str().contains(QUERY_MARK_TEXT) {
         // `{q}` separates a query in cache paths: a decoded `%7Bq%7D` must not reach another URL's copy.
         return files::text(StatusCode::BAD_REQUEST, "bad request", cond.head);
+    }
+    if under_an_image(app, &base) {
+        return pass_through(app, proxy, req, &path, query.as_deref()).await;
     }
     let rel = match &query {
         None => Some(base.clone()),
@@ -414,26 +517,43 @@ pub async fn handle(app: &'static App, req: Request<hyper::body::Incoming>) -> R
             && copy.is_file()
     };
 
-    let _guard = proxy.stripe(&key).lock().await;
-    if let Some(r) = proxy.remembered(&key) {
-        drop(_guard);
-        return if copy.is_file() && !removes_copy(r.status) {
-            serve(OriginNote::Error).await
-        } else {
-            send_reply(&r, cond.head)
-        };
-    }
-    let meta = read_meta(cfg, &rel);
-    if fresh(&meta) {
-        drop(_guard);
-        return serve(OriginNote::Fresh).await;
-    }
+    // Remembered errors and fresh copies are answered without waiting for anyone. Otherwise the request waits
+    // for the copy's own lock (another request may be fetching it) and checks again: that request's result is
+    // then usually ready.
+    let mut guard = None;
+    let meta = loop {
+        if let Some(r) = proxy.remembered(&key) {
+            drop(guard);
+            return if copy.is_file() && !removes_copy(r.status) {
+                serve(OriginNote::Error).await
+            } else {
+                send_reply(&r, cond.head)
+            };
+        }
+        let meta = read_meta(cfg, &rel);
+        if meta
+            .as_ref()
+            .is_some_and(|m| m.path.as_ref().is_some_and(|p| *p != key))
+        {
+            // The copy of another URL, which this file system does not tell apart.
+            drop(guard);
+            return pass_through(app, proxy, req, &path, query.as_deref()).await;
+        }
+        if fresh(&meta) {
+            drop(guard);
+            return serve(OriginNote::Fresh).await;
+        }
+        if guard.is_some() {
+            break meta;
+        }
+        guard = Some(proxy.lock_key(&key).await);
+    };
     let has_copy = copy.is_file();
     // The origin is asked for the canonical form of the path the copy is kept under (`/img/%61.png` asks for
     // `/img/a.png`): a request spelled differently cannot store other bytes under that copy.
     let url = proxy.origin_url(&canonical_path(&base), query.as_deref());
     let asked = ask(app, proxy, &url, &rel, meta.as_ref().filter(|_| has_copy)).await;
-    drop(_guard);
+    drop(guard);
     match asked {
         Asked::Stored => {
             proxy.forget(&key);
@@ -506,6 +626,10 @@ async fn ask(app: &'static App, proxy: &Proxy, url: &str, rel: &RelPath, meta: O
     };
     match status {
         StatusCode::OK => {
+            let kind = kind(resp.headers());
+            if kind == Kind::Other {
+                return Asked::Failed(origin_failed(app, rel, StatusCode::BAD_GATEWAY, NOT_AN_IMAGE));
+            }
             let too_large = resp
                 .headers()
                 .get(header::CONTENT_LENGTH)
@@ -518,21 +642,48 @@ async fn ask(app: &'static App, proxy: &Proxy, url: &str, rel: &RelPath, meta: O
                 return Asked::PassThrough(resp);
             }
             let (etag, last_modified) = validators(resp.headers());
-            let limited = Limited::new(resp.into_body(), copy_limit(cfg) as usize);
-            let bytes = match tokio::time::timeout(remaining, limited.collect()).await {
+            let fs_failed = |e: &Error| {
+                app.log.emit(Event::error(events::FS_ERROR).path(rel).err(e));
+                Asked::Failed(reply_of(StatusCode::INTERNAL_SERVER_ERROR, "cannot store the original"))
+            };
+            let path = rel.source_path(&cfg.root);
+            let tmp = match tokio::task::spawn_blocking(move || -> Result<TempFile, Error> {
+                if let Some(dir) = path.parent() {
+                    perms::create_dir_all(dir, &Perms::cache(cfg)?)?;
+                }
+                TempFile::create(&path)
+            })
+            .await
+            {
+                Ok(Ok(t)) => t,
+                Ok(Err(e)) => return fs_failed(&e),
+                Err(_) => return Asked::Failed(reply_of(StatusCode::INTERNAL_SERVER_ERROR, "internal error")),
+            };
+            // The body goes to the temporary file as it arrives: memory holds at most WRITE_CHUNK of it.
+            let tmp = match tokio::time::timeout(
+                remaining,
+                receive(resp.into_body(), tmp, copy_limit(cfg), kind == Kind::Unknown),
+            )
+            .await
+            {
                 Err(_) => {
                     return Asked::Failed(origin_failed(app, rel, StatusCode::GATEWAY_TIMEOUT, "origin timed out"))
                 }
-                Ok(Err(e)) => {
-                    let msg = format!("origin body: {e}");
+                Ok(Err(Received::Origin(msg))) => {
+                    let msg = format!("origin body: {msg}");
                     return Asked::Failed(origin_failed(app, rel, StatusCode::BAD_GATEWAY, &msg));
                 }
-                Ok(Ok(c)) => c.to_bytes(),
+                Ok(Err(Received::Disk(e))) => return fs_failed(&e),
+                Ok(Ok(t)) => t,
             };
             let now = proxy.now();
             let rel2 = rel.clone();
             let stored = tokio::task::spawn_blocking(move || {
-                store_copy(cfg, &rel2, &bytes)?;
+                let mut tmp = tmp;
+                // The same bytes again keep the copy (and its time, so its variants stay current).
+                if !tmp.same_as_target() {
+                    tmp.commit(Perms::cache(cfg)?, Some(SystemTime::now()), None)?;
+                }
                 write_meta(
                     cfg,
                     &rel2,
@@ -540,16 +691,14 @@ async fn ask(app: &'static App, proxy: &Proxy, url: &str, rel: &RelPath, meta: O
                         etag,
                         last_modified,
                         fetched: unix(now),
+                        path: Some(rel2.to_string()),
                     },
                 )
             })
             .await;
             match stored {
                 Ok(Ok(())) => Asked::Stored,
-                Ok(Err(e)) => {
-                    app.log.emit(Event::error(events::FS_ERROR).path(rel).err(&e));
-                    Asked::Failed(reply_of(StatusCode::INTERNAL_SERVER_ERROR, "cannot store the original"))
-                }
+                Ok(Err(e)) => fs_failed(&e),
                 Err(_) => Asked::Failed(reply_of(StatusCode::INTERNAL_SERVER_ERROR, "internal error")),
             }
         }
@@ -559,6 +708,7 @@ async fn ask(app: &'static App, proxy: &Proxy, url: &str, rel: &RelPath, meta: O
             m.etag = etag.or(m.etag);
             m.last_modified = last_modified.or(m.last_modified);
             m.fetched = unix(proxy.now());
+            m.path = Some(rel.to_string());
             if let Err(e) = write_meta(cfg, rel, &m) {
                 app.log.emit(Event::error(events::FS_ERROR).path(rel).err(&e));
             }
@@ -640,29 +790,59 @@ fn origin_failed(app: &App, rel: &RelPath, status: StatusCode, msg: &str) -> Rep
     reply_of(status, msg)
 }
 
-/// Writes the fetched original into `root` (atomically, modification time =
-/// now so that its variants become stale). The same bytes again keep the
-/// copy and its variants.
-fn store_copy(cfg: &Config, rel: &RelPath, bytes: &[u8]) -> Result<(), Error> {
-    let path = rel.source_path(&cfg.root);
-    if let Ok(old) = std::fs::read(&path) {
-        if old == bytes {
-            return Ok(());
+/// Why an origin's body was not received whole.
+enum Received {
+    /// The origin's side: a broken connection, or more than `limit` bytes.
+    Origin(String),
+    /// Writing the temporary file.
+    Disk(Error),
+}
+
+/// Writes an origin's body into `tmp` in parts of about [`WRITE_CHUNK`], refusing more than `limit` bytes, and with
+/// `sniff` one that does not start like an image.
+async fn receive(mut body: Incoming, mut tmp: TempFile, limit: u64, mut sniff: bool) -> Result<TempFile, Received> {
+    let mut buf: Vec<u8> = Vec::new();
+    let mut total: u64 = 0;
+    loop {
+        let done = match body.frame().await {
+            None => true,
+            Some(Err(e)) => return Err(Received::Origin(e.to_string())),
+            Some(Ok(f)) => {
+                if let Ok(d) = f.into_data() {
+                    total += d.len() as u64;
+                    if total > limit {
+                        return Err(Received::Origin("length limit exceeded".to_string()));
+                    }
+                    buf.extend_from_slice(&d);
+                }
+                false
+            }
+        };
+        if sniff && (done || buf.len() >= 12) {
+            if !looks_like_image_bytes(&buf) {
+                return Err(Received::Origin(NOT_AN_IMAGE.to_string()));
+            }
+            sniff = false;
+        }
+        if buf.len() >= WRITE_CHUNK || (done && !buf.is_empty()) {
+            let part = std::mem::take(&mut buf);
+            tmp = tokio::task::spawn_blocking(move || {
+                let mut t = tmp;
+                t.write_all(&part).map(|()| t)
+            })
+            .await
+            .map_err(|e| {
+                Received::Disk(io_err(
+                    std::path::Path::new("temporary copy"),
+                    std::io::Error::other(e.to_string()),
+                ))
+            })?
+            .map_err(Received::Disk)?;
+        }
+        if done {
+            return Ok(tmp);
         }
     }
-    let perms = Perms::cache(cfg)?;
-    if let Some(dir) = path.parent() {
-        perms::create_dir_all(dir, &perms)?;
-    }
-    perms::write_atomic(
-        &path,
-        AtomicWrite {
-            bytes,
-            perms,
-            modified: Some(SystemTime::now()),
-            on_retry: None,
-        },
-    )
 }
 
 /// The origin answered `404`: remove the copy, its validators, its variants,
@@ -727,6 +907,14 @@ async fn pass_through(
         Ok(Ok(r)) => r,
     };
     let (parts, body) = resp.into_parts();
+    if parts.status.is_success() && kind(&parts.headers) == Kind::Other {
+        app.log.emit(
+            Event::warn(ORIGIN_ERROR)
+                .field("url", path.to_string())
+                .err(NOT_AN_IMAGE),
+        );
+        return files::text(StatusCode::BAD_GATEWAY, NOT_AN_IMAGE, head);
+    }
     let mut b = Response::builder().status(parts.status);
     for (k, v) in copy_headers(&parts.headers, false) {
         b = b.header(k, v);
@@ -762,6 +950,24 @@ fn not_for_sharing(h: &http::HeaderMap) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_an_origin_answered() {
+        let k = |v: &str| {
+            let mut m = http::HeaderMap::new();
+            m.insert(header::CONTENT_TYPE, v.parse().unwrap());
+            kind(&m)
+        };
+        assert_eq!(kind(&http::HeaderMap::new()), Kind::Unknown);
+        assert_eq!(k("image/jpeg"), Kind::Image);
+        assert_eq!(k("Image/SVG+xml; charset=utf-8"), Kind::Image);
+        assert_eq!(k("binary/octet-stream"), Kind::Unknown);
+        for t in ["text/html; charset=utf-8", "application/json", "text/plain"] {
+            assert_eq!(k(t), Kind::Other, "{t}");
+        }
+        assert!(looks_like_image_bytes(b"GIF89a"));
+        assert!(!looks_like_image_bytes(b"<html>") && !looks_like_image_bytes(b""));
+    }
 
     #[test]
     fn private_and_no_store_replies_are_not_shared() {

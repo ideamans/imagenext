@@ -84,6 +84,7 @@ export const commonSections: Section[] = [
         p('index', 'Running in production', '本番での運用'),
         p('upgrades', 'Upgrades and resets', '更新とリセット'),
         p('troubleshooting', 'Troubleshooting', 'トラブルシューティング'),
+        p('security-notes', 'Security notes', 'セキュリティに関する注意'),
         p('security', 'Security', 'セキュリティ'),
       ]),
     ],
@@ -134,6 +135,7 @@ const COMMON: Record<string, Common> = {
   changes: c('reference/system-changes', 'system-changes', 'reference', 'Commands that change the system', 'システムに変更を加えるコマンド'),
   upgrades: c('operations/upgrades', 'upgrades', 'operations', 'Upgrades and resets', '更新とリセット'),
   troubleshooting: c('operations/troubleshooting', 'troubleshooting', 'operations', 'Troubleshooting', 'トラブルシューティング'),
+  securityNotes: c('operations/security-notes', 'security-notes', 'operations', 'Security notes', 'セキュリティに関する注意'),
   security: c('operations/security', 'security', 'operations', 'Security', 'セキュリティ'),
 }
 
@@ -151,7 +153,7 @@ const COPY_GROUPS: Record<string, Text> = {
   operations: { en: 'Operations', ja: '運用' },
 }
 
-const BASE = ['install', 'config', 'policies', 'cdn', 'layout', 'logging', 'variations', 'upgrades', 'troubleshooting', 'security']
+const BASE = ['install', 'config', 'policies', 'cdn', 'layout', 'logging', 'variations', 'upgrades', 'troubleshooting', 'securityNotes', 'security']
 
 export const formSections: Section[] = [
   {

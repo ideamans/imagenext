@@ -63,3 +63,9 @@ or an imagenext-batch run holds the site's lock · 5 service install/uninstall c
 
 - Protected directories: put every directory whose images are behind access control in `exclude` (the generated
   rules may rewrite to a variant before the web server checks the protection: nginx regex locations, IIS).
+
+## Not recommended
+
+Large servers, and sites where an unspecified number of people can upload images (social networks, forums, image hosting):
+one 1-2 MB PNG can take about 2 GB of memory to convert within the default limits. Say so before proposing an installation there. For
+uploads from a few known people: `exclude = ["uploads/**"]`. Details: https://www.imagenext.net/en/operations/security-notes

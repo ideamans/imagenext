@@ -29,7 +29,7 @@ The settings are those of the reference tools, using the use cases proven in mod
 | WebP, GIF | `gif2webp -mt` |
 | AVIF `balanced` | `avifenc -q Q -s 6 --yuv 444 --cicp 1/1/1 --autotiling -a tune=ssimulacra2` |
 | AVIF `compact` | `avifenc -q Q -s 0 -d 10 --yuv 444 --cicp 1/1/1 --autotiling -a tune=ssimulacra2` |
-| AVIF `fast` | `avifenc -q Q -s 9 --yuv 420 --cicp 1/13/6 --tilerowslog2 6 --tilecolslog2 6 -a tune=ssimulacra2` |
+| AVIF `fast` | `avifenc -q Q -s 9 --yuv 420 --cicp 1/13/6 --autotiling -a tune=ssimulacra2` |
 
 The output is close to those tools, not byte-identical, because the JPEG decoder differs. See
 [Quality and equivalence](./quality).
@@ -51,6 +51,7 @@ Fukushima, Qiita, 2025-12-19): `balanced` is its balanced template (バランス
 | `--nclx 1/1/1`, `-a tune=11` | `--cicp 1/1/1`, `-a tune=ssimulacra2`: the same settings under libavif 1.4's names |
 | `-j 16` | `avif` → `threads` (`0` = 16 for `balanced` and `fast`, the CPU count for `compact`) |
 | maximum compression without `--autotiling` | `compact` adds `--autotiling`, so a large image is split into tiles that can be encoded in parallel |
+| fastest with `--tilerowslog2 6 --tilecolslog2 6` | `fast` uses `--autotiling`: up to 64 × 64 tiles make files larger without saving time, and aom crashes above 512 tiles |
 | fastest without a color option | `--cicp 1/13/6`, what avifenc chooses when none is given |
 
 ## Metadata

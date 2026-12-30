@@ -28,6 +28,9 @@ need_host() { [ -n "${!1:-}" ] || { echo "${0##*/}: set $1 (environment or $IMAG
 AMD64_CPUS=${AMD64_CPUS:-6}
 ARM64_CPUS=${ARM64_CPUS:-4}
 FREEBSD_JOBS=${FREEBSD_JOBS:-4}
+# Every FreeBSD package is made once per ABI from the same files, built on the oldest major release listed here
+# (FREEBSD_HOST): a newer FreeBSD runs programs and modules built on an older one, not the other way round.
+FREEBSD_PKG_ABIS=${FREEBSD_PKG_ABIS:-"FreeBSD:14:amd64 FreeBSD:15:amd64"}
 NFPM_IMAGE=${NFPM_IMAGE:-goreleaser/nfpm:v2.41.1}
 MUSL_IMAGE=${MUSL_IMAGE:-imagenext-build/static-musl}
 

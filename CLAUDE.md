@@ -54,8 +54,16 @@ The design notes and the decisions behind them are kept outside this repository.
   (`invoke-rc.d nginx upgrade` / `nginx-upgrade`), never `nginx -s reload`, which keeps the module loaded first
   (tested). Security releases get an advisory in `$PKGSITE_IN/.advisories/` so dnf's `updateinfo` marks them
   (`packaging/pkgsite/README.md`). Keep these when changing packaging.
+- **Every AVIF preset uses `--autotiling`** (8 tiles at most in practice). Never a fixed tile grid: aom crashes above
+  512 tiles (`MAX_TILES`) with several threads, as `fast` did with 64 x 64 until 1.0.3 (decided 2026-12-30).
 - Bumping a submodule changes output: update `versions()` in `src/lib.rs`, the README tables and
   rerun the equivalence tests.
+
+## Who it is for
+
+**Not recommended on large servers, nor on sites where an unspecified number of people can upload images** (decided 2026-12-29).
+Keep it said in the READMEs, `guide/index`, `guide/choose-a-form`, `operations/security-notes` (the owner's part; `operations/security`
+is what image/next does itself), SECURITY.md and each `llm.md`. A server running `x.php.jpg` as PHP is the site's responsibility.
 
 ## Documentation site (`docs/`)
 
@@ -115,7 +123,11 @@ VitePress 2 + vitepress-daisyui-theme, English (`/en/`) canonical, Japanese (`/j
   (never serve a copy past a refusal). Errors and those are remembered for `error_cache`. Remembered replies drop `Set-Cookie`
   (at most `MAX_REMEMBERED`); the origin is asked for the canonical path of the copy (`canonical_path`: a spelling
   like `%61` must not store bytes under another URL's key); no new copy below `min_free`, nor of replies marked `private` / `no-store` (`not_for_sharing`). Proxy mode relays images only:
-  a path whose extension is not in `extensions` gets 404 without asking the origin (`not_an_image`, D-19). The server adds
+  a path whose extension is not in `extensions` gets 404 without asking the origin (`not_an_image`, D-19). An origin's body goes
+  to a `perms::TempFile` as it arrives (`WRITE_CHUNK`, never collected in memory) and is compared with the old copy in
+  parts; remembered errors and fresh copies are answered before any lock, then one lock per copy (`lock_key`) while the
+  origin is asked (no shared stripes: a slow image must not delay others). Only images are relayed: `proxy::kind`
+  (`Content-Type`, else the first bytes) and `under_an_image`; `CopyMeta::path` keeps spellings apart where the file system ignores case. The server adds
   `X-Content-Type-Options: nosniff` to every response (`net::handle`).
 - **Locks are optimistic** (simple converter): a rare double conversion is harmless (temp file + rename). Holders
   (worker.lock, slots) refresh the lock's time every minute and record PID and host; a lock not refreshed for 5 minutes,
@@ -318,6 +330,9 @@ VitePress 2 + vitepress-daisyui-theme, English (`/en/`) canonical, Japanese (`/j
   injectable (`try_lock_on`, `slots::acquire_on`, `prepare_site_with`); tests use fakes instead of real processes and users. `worker.lock` is held by
   `batch` and for the whole life of imagenext-watch (`lock_site` + `batch_locked`); `Error::Locked` = exit 3.
   Tests inject `now` instead of sleeping.
+- **An image that kills its process is given up** (`core::attempts`): the worker counts a conversion in `<state_dir>/attempts/` before the
+  encoders run and removes the count when it ends; after 3 deaths with the same digest it records `Failed` + `.none`. Keep
+  every encoder call inside that guard.
 - **`min_free`**: `disk::DiskGuard` (`check` before each image, `tick` every 100 requests); transitions log
   `disk.low` / `disk.ok` once. `Converted::DiskLow` / `Summary::disk_low`.
 - **Logging** (`log.rs`): events and fields of `reference/logging.md` (`log::events`), text or JSON Lines, rotation

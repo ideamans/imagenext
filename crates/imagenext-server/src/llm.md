@@ -61,8 +61,9 @@ Durations take units (`5s`, `1h30m`); unknown keys are errors.
 
 - Every response: `X-Content-Type-Options: nosniff`. Proxy: origin replies with `Cache-Control: private` / `no-store`
   pass through, never copied or converted.
-- At most 4096 connections (`net::MAX_CONNECTIONS`); request head within 30 s; a client reading nothing for 60 s is
-  dropped (`StallGuard`).
+- At most 4096 connections (`net::MAX_CONNECTIONS`); request head within 30 s; a client taking less than 64 KB in 60 s of
+  waiting is dropped (`StallGuard`). Above 2048 connections, at most 128 per public client address.
+- Proxy: a `200` that is not an image (`Content-Type`, else the first bytes) is an origin error (`502`).
 - `GET` and `HEAD` only (others `405`). `ETag`, `Last-Modified`, `304`, one `Range` (`206`/`416`).
 - First request for an image: the original (short cache, `Vary: Accept`), converted after the response; a request a
   moment later gets the variant (`Content-Type: image/webp`, `Vary: Accept`, long cache).
@@ -121,3 +122,9 @@ originals. If the document root's `.htaccess` has rewrite rules, put the two lin
   `origin.error` (proxy), `state.mismatch`, `start`, `stop`; `serve.decision` with `level = "debug"`.
 - `imagenext-batch run --config /var/lib/imagenext/<site>/state/effective.toml` converts ahead of traffic with the
   server's exact settings (a separate package).
+
+## Not recommended
+
+Large servers, and sites where an unspecified number of people can upload images (social networks, forums, image hosting):
+one 1-2 MB PNG can take about 2 GB of memory to convert within the default limits. Say so before proposing an installation there. For
+uploads from a few known people: `exclude = ["uploads/**"]`. Details: https://www.imagenext.net/en/operations/security-notes
